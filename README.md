@@ -85,6 +85,12 @@ git push origin v0.2.1
 Der Workflow `.github/workflows/build.yml` baut Linux- und Windows-Dateien,
 erzeugt `SHA256SUMS.txt` und veröffentlicht das Release.
 
+Ohne Oberfläche geht das auch im Terminal:
+
+```bash
+solix-monitor --update
+```
+
 Mit `SOLIX_DISABLE_UPDATES=1` lässt sich die Update-Prüfung komplett
 abschalten (z. B. für Paketmanager-Installationen).
 

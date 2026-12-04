@@ -112,17 +112,49 @@ fn open_window(app: &Entity<SolixApp>, widget: bool, cx: &mut App) -> Option<Any
     .ok()
 }
 
+/// `solix-monitor --update`: dieselbe Logik wie der Update-Hinweis in der
+/// Oberfläche, aber ohne Fenster (z. B. für Skripte).
+fn update_from_terminal(executable: Option<&std::path::Path>) -> Result<(), String> {
+    use solix_core::update::{self, CheckResult};
+    use solix_core::version::Version;
+
+    let current = Version::current();
+    println!("Installiert: v{current} · prüfe github.com/{UPDATE_REPO} …");
+    let update = match update::check(UPDATE_REPO, &current, updater::asset_name())? {
+        CheckResult::UpToDate { latest } => {
+            println!("✔ Aktuell (neuestes Release: v{latest})");
+            return Ok(());
+        }
+        CheckResult::Available(update) => update,
+    };
+    println!("Neue Version v{} gefunden – lade {} …", update.version, updater::asset_name());
+    let data = update::download_verified(&update, |_, _| {})?;
+    println!("Prüfsumme OK ({} MB)", data.len() / 1_048_576);
+    updater::install(executable.ok_or("Programmpfad unbekannt.")?, &data)?;
+    println!("✔ v{} installiert. Bitte SOLIX Monitor neu starten.", update.version);
+    Ok(())
+}
+
 fn main() {
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info")).init();
 
     // Pfad merken, bevor ein Update die Datei ersetzt (/proc/self/exe zeigt
     // danach auf „(deleted)“).
     let executable = std::env::current_exe().ok().and_then(|path| path.canonicalize().ok());
-    let host: Rc<dyn Host> = Rc::new(DesktopHost { executable });
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.iter().any(|arg| arg == "--update") {
+        std::process::exit(match update_from_terminal(executable.as_deref()) {
+            Ok(()) => 0,
+            Err(error) => {
+                eprintln!("✘ {error}");
+                1
+            }
+        });
+    }
+    let host: Rc<dyn Host> = Rc::new(DesktopHost { executable });
     if args.iter().any(|arg| arg == "--help" || arg == "-h") {
         println!(
-            "SOLIX Monitor {}\n\nOptionen:\n  --widget     im kompakten Widget-Modus starten\n  --settings   Einstellungen beim Start öffnen\n  --version    Version anzeigen\n\nUmgebungsvariablen:\n  SOLIX_CONFIG_DIR        alternativer Einstellungsordner\n  SOLIX_DISABLE_UPDATES   Update-Prüfung abschalten\n  SOLIX_WINDOW_SIZE       Startgröße, z. B. 400x860",
+            "SOLIX Monitor {}\n\nOptionen:\n  --widget     im kompakten Widget-Modus starten\n  --settings   Einstellungen beim Start öffnen\n  --update     im Terminal nach Updates suchen und installieren\n  --version    Version anzeigen\n\nUmgebungsvariablen:\n  SOLIX_CONFIG_DIR        alternativer Einstellungsordner\n  SOLIX_DISABLE_UPDATES   Update-Prüfung abschalten\n  SOLIX_WINDOW_SIZE       Startgröße, z. B. 400x860",
             env!("CARGO_PKG_VERSION")
         );
         return;
