@@ -1,0 +1,27 @@
+[package]
+name = "solix-monitor"
+description = "Lokaler Desktop-Monitor für die Anker SOLIX Solarbank 4 E5000 Pro (GPUI)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+build = "build.rs"
+
+[[bin]]
+name = "solix-monitor"
+path = "src/main.rs"
+
+[dependencies]
+solix-core.workspace = true
+solix-ui.workspace = true
+gpui = { package = "gpui-pre", version = "=0.3.12" }
+gpui_platform = { package = "gpui-pre-platform", version = "=0.3.12" }
+gpui-kit.workspace = true
+dirs = "6"
+self-replace = "1"
+log.workspace = true
+env_logger = { version = "0.11", default-features = false, features = ["auto-color", "humantime"] }
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"

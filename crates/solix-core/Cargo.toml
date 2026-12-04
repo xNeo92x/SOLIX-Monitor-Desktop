@@ -1,0 +1,18 @@
+[package]
+name = "solix-core"
+description = "Plattformunabhängiger Kern von SOLIX Monitor: Modbus-TCP, Datenmodell, Einstellungen, Update-Prüfung"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[features]
+default = ["update-check"]
+update-check = ["dep:ureq"]
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+log.workspace = true
+ureq = { version = "3", optional = true, default-features = false, features = ["rustls", "json"] }

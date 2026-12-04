@@ -1,0 +1,27 @@
+[workspace]
+resolver = "3"
+members = ["crates/solix-core", "crates/solix-ui", "app"]
+default-members = ["app"]
+
+[workspace.package]
+version = "0.2.0"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/xNeo92x/SOLIX-Monitor-Desktop"
+rust-version = "1.95"
+
+[workspace.dependencies]
+solix-core = { path = "crates/solix-core" }
+solix-ui = { path = "crates/solix-ui" }
+# GPUI (https://gpui.rs) – Zed-Snapshot "gpui-pre". Die Version ist exakt
+# festgenagelt, damit Desktop und Android (gpui-mobile) dieselbe GPUI nutzen.
+gpui-kit = { version = "=0.9.1", default-features = false, features = ["component"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+log = "0.4"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true

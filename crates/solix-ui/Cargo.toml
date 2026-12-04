@@ -1,0 +1,16 @@
+[package]
+name = "solix-ui"
+description = "GPUI-Oberfläche von SOLIX Monitor (gemeinsam für Desktop und Android)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+solix-core.workspace = true
+gpui = { package = "gpui-pre", version = "=0.3.12", default-features = false }
+gpui-kit.workspace = true
+anyhow = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+log.workspace = true

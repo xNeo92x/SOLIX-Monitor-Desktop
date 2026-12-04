@@ -1,0 +1,165 @@
+//! SOLIX Monitor – Desktop-Anwendung (Linux & Windows) auf Basis von GPUI.
+
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
+mod updater;
+
+use std::cell::RefCell;
+use std::path::PathBuf;
+use std::rc::Rc;
+
+use gpui::{
+    AnyWindowHandle, App, AppContext as _, Bounds, Entity, Focusable, TitlebarOptions, WindowBounds, WindowKind,
+    WindowOptions, px, size,
+};
+use gpui_kit::component::Root;
+use solix_ui::{AppEvent, Assets, Host, SolixApp, UpdateMode};
+
+/// GitHub-Repository, dessen Releases der Updater abgleicht.
+pub const UPDATE_REPO: &str = "xNeo92x/SOLIX-Monitor-Desktop";
+
+/// Ordnername wie in der Tauri-Version – vorhandene Einstellungen bleiben erhalten.
+const CONFIG_DIR: &str = "de.solix-monitor.desktop";
+
+struct DesktopHost {
+    executable: Option<PathBuf>,
+}
+
+impl Host for DesktopHost {
+    fn config_dir(&self) -> Option<PathBuf> {
+        // SOLIX_CONFIG_DIR erlaubt einen portablen bzw. alternativen Einstellungsordner.
+        std::env::var_os("SOLIX_CONFIG_DIR")
+            .map(PathBuf::from)
+            .or_else(|| dirs::config_dir().map(|dir| dir.join(CONFIG_DIR)))
+    }
+
+    fn supports_widget_mode(&self) -> bool {
+        true
+    }
+
+    fn open_url(&self, url: &str) {
+        updater::open_url(url);
+    }
+
+    fn update_repo(&self) -> &'static str {
+        UPDATE_REPO
+    }
+
+    fn update_asset_name(&self) -> &'static str {
+        updater::asset_name()
+    }
+
+    fn update_mode(&self) -> UpdateMode {
+        if std::env::var_os("SOLIX_DISABLE_UPDATES").is_some() {
+            UpdateMode::Disabled
+        } else if self.executable.is_some() {
+            UpdateMode::SelfReplace
+        } else {
+            UpdateMode::NotifyOnly
+        }
+    }
+
+    fn install_update(&self, data: Vec<u8>) -> Result<(), String> {
+        let executable = self.executable.as_ref().ok_or("Programmpfad unbekannt.")?;
+        updater::install(executable, &data)
+    }
+
+    fn restart(&self) {
+        if let Some(executable) = &self.executable {
+            updater::restart(executable);
+        }
+    }
+}
+
+const MAIN_SIZE: (f32, f32) = (1180., 790.);
+const WIDGET_SIZE: (f32, f32) = (420., 664.);
+
+fn open_window(app: &Entity<SolixApp>, widget: bool, cx: &mut App) -> Option<AnyWindowHandle> {
+    let (width, height) = if widget { WIDGET_SIZE } else { MAIN_SIZE };
+    let bounds = Bounds::centered(None, size(px(width), px(height)), cx);
+    let options = WindowOptions {
+        window_bounds: Some(WindowBounds::Windowed(bounds)),
+        titlebar: Some(TitlebarOptions {
+            title: Some(if widget { "SOLIX Widget".into() } else { "SOLIX Monitor".into() }),
+            ..Default::default()
+        }),
+        // PopUp-Fenster bleiben über anderen Fenstern („always on top“).
+        kind: if widget { WindowKind::PopUp } else { WindowKind::Normal },
+        is_resizable: !widget,
+        window_min_size: Some(size(px(360.), px(480.))),
+        app_id: Some("solix-monitor".into()),
+        ..Default::default()
+    };
+    let app = app.clone();
+    cx.open_window(options, move |window, cx| {
+        let focus = app.focus_handle(cx);
+        window.focus(&focus, cx);
+        cx.new(|cx| Root::new(app.clone(), window, cx))
+    })
+    .map(|handle| handle.into())
+    .map_err(|error| log::error!("Fenster konnte nicht geöffnet werden: {error:#}"))
+    .ok()
+}
+
+fn main() {
+    env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info")).init();
+
+    // Pfad merken, bevor ein Update die Datei ersetzt (/proc/self/exe zeigt
+    // danach auf „(deleted)“).
+    let executable = std::env::current_exe().ok().and_then(|path| path.canonicalize().ok());
+    let host: Rc<dyn Host> = Rc::new(DesktopHost { executable });
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.iter().any(|arg| arg == "--help" || arg == "-h") {
+        println!(
+            "SOLIX Monitor {}\n\nOptionen:\n  --widget     im kompakten Widget-Modus starten\n  --settings   Einstellungen beim Start öffnen\n  --version    Version anzeigen\n\nUmgebungsvariablen:\n  SOLIX_CONFIG_DIR        alternativer Einstellungsordner\n  SOLIX_DISABLE_UPDATES   Update-Prüfung abschalten",
+            env!("CARGO_PKG_VERSION")
+        );
+        return;
+    }
+    if args.iter().any(|arg| arg == "--version" || arg == "-V") {
+        println!("solix-monitor {}", env!("CARGO_PKG_VERSION"));
+        return;
+    }
+    let start_widget = args.iter().any(|arg| arg == "--widget");
+    let open_settings = args.iter().any(|arg| arg == "--settings");
+
+    gpui_platform::application().with_assets(Assets).run(move |cx: &mut App| {
+        solix_ui::init(cx);
+
+        let app = cx.new(|cx| {
+            let mut app = SolixApp::new(host.clone(), cx);
+            app.set_widget_mode(start_widget, cx);
+            app
+        });
+        let first = open_window(&app, start_widget, cx);
+        if open_settings && let Some(handle) = first {
+            let app = app.clone();
+            let _ = handle.update(cx, |_, window, cx| app.update(cx, |app, cx| app.show_settings(window, cx)));
+        }
+        let current: Rc<RefCell<Option<AnyWindowHandle>>> = Rc::new(RefCell::new(first));
+
+        // Widget-Modus: kompaktes Fenster öffnen, altes schließen (und umgekehrt).
+        cx.subscribe(&app, {
+            let current = current.clone();
+            move |app, event: &AppEvent, cx| {
+                let AppEvent::WidgetModeChanged(widget) = *event;
+                let previous = current.borrow_mut().take();
+                let next = open_window(&app, widget, cx);
+                *current.borrow_mut() = next;
+                if let Some(previous) = previous {
+                    let _ = previous.update(cx, |_, window, _| window.remove_window());
+                }
+            }
+        })
+        .detach();
+
+        cx.on_window_closed(|cx, _| {
+            if cx.windows().is_empty() {
+                cx.quit();
+            }
+        })
+        .detach();
+
+        cx.activate(true);
+    });
+}
