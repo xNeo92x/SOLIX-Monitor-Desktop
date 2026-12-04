@@ -3,6 +3,9 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use solix_core::i18n::t;
+use solix_core::tr;
+
 /// Name des Release-Assets für die laufende Plattform.
 pub const fn asset_name() -> &'static str {
     if cfg!(all(target_os = "windows", target_arch = "x86_64")) {
@@ -22,10 +25,11 @@ pub const fn asset_name() -> &'static str {
 pub fn install(executable: &Path, data: &[u8]) -> Result<(), String> {
     let directory = executable
         .parent()
-        .ok_or("Programmordner konnte nicht bestimmt werden.")?;
+        .ok_or_else(|| t("Could not determine the program folder.", "Programmordner konnte nicht bestimmt werden.").to_string())?;
     let staged = staged_path(executable);
     fs::write(&staged, data).map_err(|error| {
-        format!(
+        tr!(
+            "No write permission in {} ({error}). Please install the update manually.",
             "Keine Schreibrechte in {} ({error}). Bitte das Update manuell installieren.",
             directory.display()
         )
@@ -38,7 +42,7 @@ pub fn install(executable: &Path, data: &[u8]) -> Result<(), String> {
         fs::set_permissions(&staged, fs::Permissions::from_mode(mode)).map_err(|error| error.to_string())?;
     }
 
-    let result = self_replace::self_replace(&staged).map_err(|error| format!("Update konnte nicht installiert werden: {error}"));
+    let result = self_replace::self_replace(&staged).map_err(|error| tr!("Update could not be installed: {error}", "Update konnte nicht installiert werden: {error}"));
     let _ = fs::remove_file(&staged);
     result
 }

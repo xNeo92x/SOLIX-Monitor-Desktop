@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+use crate::i18n::t;
+
 /// Momentaufnahme aller angezeigten Werte der Solarbank.
 ///
 /// Vorzeichenkonvention (wie im Original):
@@ -35,22 +37,22 @@ impl Snapshot {
     /// Beschriftung des Batterieknotens im Energiefluss.
     pub fn battery_flow_label(&self) -> &'static str {
         if self.battery_w > 10 {
-            "Entladung"
+            t("Discharging", "Entladung")
         } else if self.battery_w < -10 {
-            "Ladung"
+            t("Charging", "Ladung")
         } else {
-            "Batterie"
+            t("Battery", "Batterie")
         }
     }
 
     /// Beschriftung des Netzknotens im Energiefluss.
     pub fn grid_flow_label(&self) -> &'static str {
         if self.grid_w > 10 {
-            "Netzbezug"
+            t("Grid import", "Netzbezug")
         } else if self.grid_w < -10 {
-            "Einspeisung"
+            t("Grid export", "Einspeisung")
         } else {
-            "Netz"
+            t("Grid", "Netz")
         }
     }
 }

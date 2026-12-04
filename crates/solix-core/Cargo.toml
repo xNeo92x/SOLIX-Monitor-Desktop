@@ -15,4 +15,5 @@ update-check = ["dep:ureq"]
 serde.workspace = true
 serde_json.workspace = true
 log.workspace = true
+sys-locale = "0.3"
 ureq = { version = "3", optional = true, default-features = false, features = ["rustls", "json"] }

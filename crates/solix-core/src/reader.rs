@@ -5,6 +5,7 @@ use std::net::TcpStream;
 use std::time::Duration;
 
 use crate::modbus::{ModbusTcpClient, decode_string, int32, register, uint32};
+use crate::i18n::t;
 use crate::{Settings, Snapshot, now_ms};
 
 const MODBUS_ATTEMPTS: usize = 3;
@@ -66,13 +67,13 @@ pub fn demo_snapshot_at(now: u64) -> Snapshot {
         ac_output_w: (pv - battery).max(0),
         battery_soc: soc,
         battery_status: if battery > 10 {
-            "Entlädt".into()
+            t("Discharging", "Entlädt").into()
         } else if battery < -10 {
-            "Lädt".into()
+            t("Charging", "Lädt").into()
         } else {
-            "Bereit".into()
+            t("Ready", "Bereit").into()
         },
-        operating_mode: "Eigenverbrauch".into(),
+        operating_mode: t("Self-consumption", "Eigenverbrauch").into(),
         pv_total_kwh: 426.8,
         charge_total_kwh: 318.4,
         discharge_total_kwh: 286.1,
@@ -114,24 +115,24 @@ pub fn decode_snapshot(
     let third_party_pv = int32(live, 10000, 10004).unwrap_or(0);
     let soc = register(live, 10000, 10014).unwrap_or(0);
     if soc > 100 {
-        return Err(format!("Ungültiger Akkustand vom Gerät: {soc}%"));
+        return Err(crate::tr!("Invalid battery level from device: {soc}%", "Ungültiger Akkustand vom Gerät: {soc}%"));
     }
 
     let battery_status = match register(live, 10000, 10001).unwrap_or(0) {
-        1 => "Lädt",
-        2 => "Entlädt",
-        3 => "Schlafmodus",
-        _ => "Bereit",
+        1 => t("Charging", "Lädt"),
+        2 => t("Discharging", "Entlädt"),
+        3 => t("Sleep mode", "Schlafmodus"),
+        _ => t("Ready", "Bereit"),
     };
     let operating_mode = match register(controls, 10060, 10064) {
-        Some(0) => "Eigenverbrauch",
-        Some(1) => "Zeitplan (TOU)",
-        Some(3) => "Drittanbieter-Steuerung",
-        Some(4) => "Benutzerdefiniert",
-        Some(5) => "Steckdosen-Overlay",
-        Some(6) => "Smart-Modus",
-        Some(7) => "Dynamischer Tarif",
-        _ => "Unbekannt",
+        Some(0) => t("Self-consumption", "Eigenverbrauch"),
+        Some(1) => t("Schedule (TOU)", "Zeitplan (TOU)"),
+        Some(3) => t("Third-party control", "Drittanbieter-Steuerung"),
+        Some(4) => t("Custom", "Benutzerdefiniert"),
+        Some(5) => t("Smart plug overlay", "Steckdosen-Overlay"),
+        Some(6) => t("Smart mode", "Smart-Modus"),
+        Some(7) => t("Dynamic tariff", "Dynamischer Tarif"),
+        _ => t("Unknown", "Unbekannt"),
     };
 
     let model_raw = decode_string(model_regs);
@@ -192,8 +193,8 @@ mod tests {
         assert_eq!(s.battery_w, -200);
         assert_eq!(s.load_w, 400);
         assert_eq!(s.battery_soc, 77);
-        assert_eq!(s.battery_status, "Lädt");
-        assert_eq!(s.operating_mode, "Eigenverbrauch");
+        assert_eq!(s.battery_status, "Charging");
+        assert_eq!(s.operating_mode, "Self-consumption");
         assert!((s.pv_total_kwh - 426.8).abs() < 1e-9);
         assert_eq!(s.device_model, DEFAULT_MODEL);
     }

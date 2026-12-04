@@ -1,10 +1,10 @@
-# Installiert SOLIX Monitor für den aktuellen Benutzer (ohne Administratorrechte).
+# Installs SOLIX Monitor for the current user (no administrator rights needed).
 #
-#   .\scripts\install-windows.ps1                                     # baut aus dem Quellcode
-#   .\scripts\install-windows.ps1 .\solix-monitor-windows-x86_64.exe  # fertige Datei
+#   .\scripts\install-windows.ps1                                     # build from source
+#   .\scripts\install-windows.ps1 .\solix-monitor-windows-x86_64.exe  # prebuilt binary
 #
-# Die EXE liegt danach in %LOCALAPPDATA%\Programs\SOLIX Monitor und ist für den
-# Benutzer beschreibbar – dadurch kann der eingebaute Updater sie selbst ersetzen.
+# The EXE ends up in %LOCALAPPDATA%\Programs\SOLIX Monitor and stays writable for
+# the user, so the built-in updater can replace it.
 param([string]$Source)
 
 $ErrorActionPreference = "Stop"
@@ -12,7 +12,7 @@ $Root = Split-Path -Parent $PSScriptRoot
 $Target = Join-Path $env:LOCALAPPDATA "Programs\SOLIX Monitor"
 
 if (-not $Source) {
-    Write-Host "Baue Release-Version ..."
+    Write-Host "Building release version ..."
     cargo build --release --manifest-path (Join-Path $Root "Cargo.toml") -p solix-monitor
     $Source = Join-Path $Root "target\release\solix-monitor.exe"
 }
@@ -34,4 +34,4 @@ $Widget.Arguments = "--widget"
 $Widget.WorkingDirectory = $Target
 $Widget.Save()
 
-Write-Host "Installiert nach $Exe"
+Write-Host "Installed to $Exe"

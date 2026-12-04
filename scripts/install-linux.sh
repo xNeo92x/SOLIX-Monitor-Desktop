@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Installiert SOLIX Monitor für den aktuellen Benutzer (ohne root).
+# Installs SOLIX Monitor for the current user (no root required).
 #
-#   ./scripts/install-linux.sh                     # baut aus dem Quellcode
-#   ./scripts/install-linux.sh ./solix-monitor-linux-x86_64   # fertige Datei
+#   ./scripts/install-linux.sh                                # build from source
+#   ./scripts/install-linux.sh ./solix-monitor-linux-x86_64   # prebuilt binary
 #
-# Die Programmdatei liegt danach in ~/.local/bin und ist für den Benutzer
-# beschreibbar – dadurch kann der eingebaute Updater sie selbst ersetzen.
+# The binary ends up in ~/.local/bin and stays writable for the user, so the
+# built-in updater can replace it.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -15,7 +15,7 @@ DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}"
 if [[ $# -ge 1 ]]; then
   SOURCE="$1"
 else
-  echo "▸ Baue Release-Version …"
+  echo "▸ Building release version …"
   cargo build --release --manifest-path "$ROOT/Cargo.toml" -p solix-monitor
   SOURCE="$ROOT/target/release/solix-monitor"
 fi
@@ -27,7 +27,8 @@ install -Dm644 /dev/stdin "$DATA_DIR/applications/solix-monitor.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=SOLIX Monitor
-Comment=Live-Daten der Anker SOLIX Solarbank 4 E5000 Pro
+Comment=Live data from the Anker SOLIX Solarbank 4 E5000 Pro
+Comment[de]=Live-Daten der Anker SOLIX Solarbank 4 E5000 Pro
 Exec=$BIN_DIR/solix-monitor
 Icon=solix-monitor
 Terminal=false
@@ -36,9 +37,10 @@ StartupWMClass=solix-monitor
 Actions=Widget;
 
 [Desktop Action Widget]
-Name=Als Widget starten
+Name=Start as widget
+Name[de]=Als Widget starten
 Exec=$BIN_DIR/solix-monitor --widget
 EOF
 
 command -v update-desktop-database >/dev/null && update-desktop-database "$DATA_DIR/applications" || true
-echo "✔ Installiert nach $BIN_DIR/solix-monitor"
+echo "✔ Installed to $BIN_DIR/solix-monitor"

@@ -13,6 +13,8 @@ use gpui::{
     WindowOptions, px, size,
 };
 use gpui_kit::component::Root;
+use solix_core::i18n::t;
+use solix_core::tr;
 use solix_ui::{AppEvent, Assets, Host, SolixApp, UpdateMode};
 
 /// GitHub-Repository, dessen Releases der Updater abgleicht.
@@ -60,7 +62,7 @@ impl Host for DesktopHost {
     }
 
     fn install_update(&self, data: Vec<u8>) -> Result<(), String> {
-        let executable = self.executable.as_ref().ok_or("Programmpfad unbekannt.")?;
+        let executable = self.executable.as_ref().ok_or_else(|| t("Unknown program path.", "Programmpfad unbekannt.").to_string())?;
         updater::install(executable, &data)
     }
 
@@ -119,24 +121,33 @@ fn update_from_terminal(executable: Option<&std::path::Path>) -> Result<(), Stri
     use solix_core::version::Version;
 
     let current = Version::current();
-    println!("Installiert: v{current} · prüfe github.com/{UPDATE_REPO} …");
+    println!("{}", tr!("Installed: v{current} · checking github.com/{UPDATE_REPO} …", "Installiert: v{current} · prüfe github.com/{UPDATE_REPO} …"));
     let update = match update::check(UPDATE_REPO, &current, updater::asset_name())? {
         CheckResult::UpToDate { latest } => {
-            println!("✔ Aktuell (neuestes Release: v{latest})");
+            println!("{}", tr!("✔ Up to date (latest release: v{latest})", "✔ Aktuell (neuestes Release: v{latest})"));
             return Ok(());
         }
         CheckResult::Available(update) => update,
     };
-    println!("Neue Version v{} gefunden – lade {} …", update.version, updater::asset_name());
+    println!(
+        "{}",
+        tr!("New version v{} found – downloading {} …", "Neue Version v{} gefunden – lade {} …", update.version, updater::asset_name())
+    );
     let data = update::download_verified(&update, |_, _| {})?;
-    println!("Prüfsumme OK ({} MB)", data.len() / 1_048_576);
-    updater::install(executable.ok_or("Programmpfad unbekannt.")?, &data)?;
-    println!("✔ v{} installiert. Bitte SOLIX Monitor neu starten.", update.version);
+    println!("{}", tr!("Checksum OK ({} MB)", "Prüfsumme OK ({} MB)", data.len() / 1_048_576));
+    updater::install(executable.ok_or_else(|| t("Unknown program path.", "Programmpfad unbekannt.").to_string())?, &data)?;
+    println!(
+        "{}",
+        tr!("✔ v{} installed. Please restart SOLIX Monitor.", "✔ v{} installiert. Bitte SOLIX Monitor neu starten.", update.version)
+    );
     Ok(())
 }
 
 fn main() {
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info")).init();
+    // Sprache des Betriebssystems (Deutsch, sonst Englisch); SOLIX_LANG überschreibt.
+    let language = solix_core::i18n::init(None);
+    log::debug!("Sprache: {}", language.code());
 
     // Pfad merken, bevor ein Update die Datei ersetzt (/proc/self/exe zeigt
     // danach auf „(deleted)“).
@@ -153,9 +164,13 @@ fn main() {
     }
     let host: Rc<dyn Host> = Rc::new(DesktopHost { executable });
     if args.iter().any(|arg| arg == "--help" || arg == "-h") {
+        let version = env!("CARGO_PKG_VERSION");
         println!(
-            "SOLIX Monitor {}\n\nOptionen:\n  --widget     im kompakten Widget-Modus starten\n  --settings   Einstellungen beim Start öffnen\n  --update     im Terminal nach Updates suchen und installieren\n  --version    Version anzeigen\n\nUmgebungsvariablen:\n  SOLIX_CONFIG_DIR        alternativer Einstellungsordner\n  SOLIX_DISABLE_UPDATES   Update-Prüfung abschalten\n  SOLIX_WINDOW_SIZE       Startgröße, z. B. 400x860",
-            env!("CARGO_PKG_VERSION")
+            "{}",
+            tr!(
+                "SOLIX Monitor {version}\n\nOptions:\n  --widget     start in the compact widget mode\n  --settings   open the settings at startup\n  --update     check for and install updates in the terminal\n  --version    show the version\n\nEnvironment variables:\n  SOLIX_CONFIG_DIR        alternative settings folder\n  SOLIX_DISABLE_UPDATES   disable the update check\n  SOLIX_LANG              language (en or de), default: system language\n  SOLIX_WINDOW_SIZE       initial size, e.g. 400x860",
+                "SOLIX Monitor {version}\n\nOptionen:\n  --widget     im kompakten Widget-Modus starten\n  --settings   Einstellungen beim Start öffnen\n  --update     im Terminal nach Updates suchen und installieren\n  --version    Version anzeigen\n\nUmgebungsvariablen:\n  SOLIX_CONFIG_DIR        alternativer Einstellungsordner\n  SOLIX_DISABLE_UPDATES   Update-Prüfung abschalten\n  SOLIX_LANG              Sprache (en oder de), Standard: Systemsprache\n  SOLIX_WINDOW_SIZE       Startgröße, z. B. 400x860"
+            )
         );
         return;
     }

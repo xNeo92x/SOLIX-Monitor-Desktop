@@ -79,20 +79,20 @@ pub fn check(repo: &str, current: &Version, asset_name: &str) -> Result<CheckRes
         .header("X-GitHub-Api-Version", "2022-11-28")
         .call()
         .map_err(|error| match error {
-            ureq::Error::StatusCode(404) => "Für dieses Repository wurde noch kein Release veröffentlicht.".to_string(),
-            ureq::Error::StatusCode(403) => "GitHub-Abfragelimit erreicht – bitte später erneut versuchen.".to_string(),
-            other => format!("Update-Server nicht erreichbar: {other}"),
+            ureq::Error::StatusCode(404) => crate::i18n::t("No release has been published for this repository yet.", "Für dieses Repository wurde noch kein Release veröffentlicht.").to_string(),
+            ureq::Error::StatusCode(403) => crate::i18n::t("GitHub rate limit reached – please try again later.", "GitHub-Abfragelimit erreicht – bitte später erneut versuchen.").to_string(),
+            other => crate::tr!("Update server unreachable: {other}", "Update-Server nicht erreichbar: {other}"),
         })?;
     let release: GithubRelease = response
         .body_mut()
         .read_json()
-        .map_err(|error| format!("Ungültige Antwort von GitHub: {error}"))?;
+        .map_err(|error| crate::tr!("Invalid response from GitHub: {error}", "Ungültige Antwort von GitHub: {error}"))?;
     evaluate(release, current, asset_name)
 }
 
 fn evaluate(release: GithubRelease, current: &Version, asset_name: &str) -> Result<CheckResult, String> {
     let latest = Version::parse(&release.tag_name)
-        .ok_or_else(|| format!("Release-Tag „{}“ ist keine Versionsnummer.", release.tag_name))?;
+        .ok_or_else(|| crate::tr!("Release tag “{}” is not a version number.", "Release-Tag „{}“ ist keine Versionsnummer.", release.tag_name))?;
     if release.draft || release.prerelease || latest <= *current {
         return Ok(CheckResult::UpToDate { latest });
     }
@@ -118,23 +118,23 @@ pub fn download_verified(
     let asset = update
         .asset
         .as_ref()
-        .ok_or("Das Release enthält keine Datei für dieses System.")?;
+        .ok_or_else(|| crate::i18n::t("The release has no file for this system.", "Das Release enthält keine Datei für dieses System.").to_string())?;
     let checksums = update
         .checksums
         .as_ref()
-        .ok_or("Das Release enthält keine Prüfsummen (SHA256SUMS.txt).")?;
+        .ok_or_else(|| crate::i18n::t("The release has no checksums (SHA256SUMS.txt).", "Das Release enthält keine Prüfsummen (SHA256SUMS.txt).").to_string())?;
 
     let sums = fetch(&checksums.browser_download_url, 1024 * 1024, |_, _| {})?;
     let sums = String::from_utf8_lossy(&sums);
     let expected = expected_checksum(&sums, &asset.name)
-        .ok_or_else(|| format!("Keine Prüfsumme für {} gefunden.", asset.name))?;
+        .ok_or_else(|| crate::tr!("No checksum found for {}.", "Keine Prüfsumme für {} gefunden.", asset.name))?;
 
     let data = fetch(&asset.browser_download_url, MAX_DOWNLOAD_BYTES, |done, total| {
         progress(done, if total == 0 { asset.size } else { total })
     })?;
     let actual = sha256_hex(&data);
     if !actual.eq_ignore_ascii_case(&expected) {
-        return Err("Prüfsumme stimmt nicht – Download verworfen.".into());
+        return Err(crate::i18n::t("Checksum mismatch – download discarded.", "Prüfsumme stimmt nicht – Download verworfen.").into());
     }
     Ok(data)
 }
@@ -143,7 +143,7 @@ fn fetch(url: &str, limit: u64, mut progress: impl FnMut(u64, u64)) -> Result<Ve
     let mut response = agent()
         .get(url)
         .call()
-        .map_err(|error| format!("Download fehlgeschlagen: {error}"))?;
+        .map_err(|error| crate::tr!("Download failed: {error}", "Download fehlgeschlagen: {error}"))?;
     let total = response
         .headers()
         .get("content-length")
@@ -156,7 +156,7 @@ fn fetch(url: &str, limit: u64, mut progress: impl FnMut(u64, u64)) -> Result<Ve
     loop {
         let read = reader
             .read(&mut buffer)
-            .map_err(|error| format!("Download unterbrochen: {error}"))?;
+            .map_err(|error| crate::tr!("Download interrupted: {error}", "Download unterbrochen: {error}"))?;
         if read == 0 {
             break;
         }

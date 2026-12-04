@@ -15,6 +15,8 @@ use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::{Theme, ThemeMode};
 
 use solix_core::format::{axis_kw, energy, watts};
+use solix_core::i18n::t;
+use solix_core::tr;
 use solix_core::reader::read_snapshot_with;
 use solix_core::settings::REFRESH_CHOICES;
 use solix_core::update::{self, AvailableUpdate, CheckResult};
@@ -359,8 +361,12 @@ impl SolixApp {
     }
 
     fn read_dialog(&self, cx: &App) -> Result<Settings, String> {
-        let dialog = self.dialog.as_ref().ok_or("Dialog geschlossen")?;
-        let invalid = || "Port, Geräte-ID oder Aktualisierungsintervall ist ungültig.".to_string();
+        let dialog = self.dialog.as_ref().ok_or_else(|| t("Dialog closed", "Dialog geschlossen").to_string())?;
+        let invalid = || t(
+                "Port, device ID or refresh interval is invalid.",
+                "Port, Geräte-ID oder Aktualisierungsintervall ist ungültig.",
+            )
+            .to_string();
         let candidate = Settings {
             host: dialog.host.read(cx).value().trim().to_string(),
             port: dialog.port.read(cx).value().trim().parse().map_err(|_| invalid())?,
@@ -391,7 +397,7 @@ impl SolixApp {
         self.close_settings(window, cx);
         self.restart_polling(cx);
         self.poll(cx);
-        self.show_toast("Einstellungen gespeichert", cx);
+        self.show_toast(t("Settings saved", "Einstellungen gespeichert"), cx);
     }
 
     fn test_connection(&mut self, cx: &mut Context<Self>) {
@@ -417,9 +423,11 @@ impl SolixApp {
             this.update(cx, |this, cx| {
                 if let Some(dialog) = this.dialog.as_mut() {
                     dialog.test = match result {
-                        Ok(s) => TestState::Success(format!(
+                        Ok(s) => TestState::Success(tr!(
+                            "Connection successful · {} · {}%",
                             "Verbindung erfolgreich · {} · {}%",
-                            s.device_model, s.battery_soc
+                            s.device_model,
+                            s.battery_soc
                         )),
                         Err(error) => TestState::Failure(error),
                     };
@@ -451,7 +459,7 @@ impl SolixApp {
                         if manual {
                             let current = Version::current();
                             let shown = if latest > current { latest } else { current };
-                            this.show_toast(format!("SOLIX Monitor ist aktuell (v{shown})"), cx);
+                            this.show_toast(tr!("SOLIX Monitor is up to date (v{shown})", "SOLIX Monitor ist aktuell (v{shown})"), cx);
                         }
                         UpdateState::UpToDate
                     }
@@ -488,7 +496,7 @@ impl SolixApp {
             UpdateMode::SelfReplace => {
                 if update.asset.is_none() {
                     self.host.open_url(&update.html_url);
-                    return self.show_toast("Kein passendes Paket – Release-Seite geöffnet", cx);
+                    return self.show_toast(t("No matching package – opened the release page", "Kein passendes Paket – Release-Seite geöffnet"), cx);
                 }
                 let done = Arc::new(AtomicU64::new(0));
                 let total = Arc::new(AtomicU64::new(update.asset.as_ref().map_or(0, |a| a.size)));
@@ -657,14 +665,14 @@ impl SolixApp {
     fn render_topbar(&self, layout: Layout, palette: &Palette, cx: &mut Context<Self>) -> impl IntoElement {
         let widget = self.widget_mode;
         let (pill_bg, pill_fg, dot, label) = match &self.connection {
-            Connection::Pending => (palette.surface_high, palette.on_surface_variant, palette.outline, "Verbinde …"),
+            Connection::Pending => (palette.surface_high, palette.on_surface_variant, palette.outline, t("Connecting …", "Verbinde …")),
             Connection::Online => (
                 alpha(palette.primary_container, 0.58),
                 palette.on_primary_container,
                 palette.primary,
-                if self.settings.demo_mode { "Demo aktiv" } else { "Lokal verbunden" },
+                if self.settings.demo_mode { t("Demo active", "Demo aktiv") } else { t("Connected locally", "Lokal verbunden") },
             ),
-            Connection::Error(_) => (alpha(palette.danger, 0.10), palette.danger, palette.danger, "Nicht verbunden"),
+            Connection::Error(_) => (alpha(palette.danger, 0.10), palette.danger, palette.danger, t("Not connected", "Nicht verbunden")),
         };
         let label = if widget && self.connection == Connection::Online { "Live" } else { label };
         let brand_size = if widget { 40. } else { 48. };

@@ -14,22 +14,22 @@ impl SolixApp {
             UpdateState::Available(update) => {
                 let html = update.html_url.clone();
                 let mut actions = vec![into_any(
-                    button("update-notes", "Versionshinweise", false, palette).on_click(cx.listener(
+                    button("update-notes", t("Release notes", "Versionshinweise"), false, palette).on_click(cx.listener(
                         move |this, _: &ClickEvent, _, _| this.host.open_url(&html),
                     )),
                 )];
                 actions.push(into_any(
                     button(
                         "update-install",
-                        if notify_only { "Herunterladen" } else { "Jetzt installieren" },
+                        if notify_only { t("Download", "Herunterladen") } else { t("Install now", "Jetzt installieren") },
                         true,
                         palette,
                     )
                     .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.install_update(cx))),
                 ));
                 (
-                    format!("Update auf v{} verfügbar", update.version),
-                    format!("Installiert: v{current} · {}", update.title),
+                    tr!("Update to v{} available", "Update auf v{} verfügbar", update.version),
+                    tr!("Installed: v{current} · {}", "Installiert: v{current} · {}", update.title),
                     actions,
                     None,
                 )
@@ -37,17 +37,22 @@ impl SolixApp {
             UpdateState::Downloading { update, done, total } => {
                 let fraction = if *total > 0 { (*done as f32 / *total as f32).clamp(0., 1.) } else { 0. };
                 (
-                    format!("Lade v{} herunter …", update.version),
-                    format!("{:.1} von {:.1} MB · Prüfsumme wird anschließend kontrolliert", mb(*done), mb(*total)),
+                    tr!("Downloading v{} …", "Lade v{} herunter …", update.version),
+                    tr!(
+                        "{:.1} of {:.1} MB · checksum will be verified afterwards",
+                        "{:.1} von {:.1} MB · Prüfsumme wird anschließend kontrolliert",
+                        mb(*done),
+                        mb(*total)
+                    ),
                     vec![],
                     Some(fraction),
                 )
             }
             UpdateState::Installed(version) => (
-                format!("v{version} wurde installiert"),
-                "Starte SOLIX Monitor neu, um die neue Version zu verwenden.".into(),
+                tr!("v{version} has been installed", "v{version} wurde installiert"),
+                t("Restart SOLIX Monitor to use the new version.", "Starte SOLIX Monitor neu, um die neue Version zu verwenden.").into(),
                 vec![into_any(
-                    button("update-restart", "Neu starten", true, palette)
+                    button("update-restart", t("Restart", "Neu starten"), true, palette)
                         .on_click(cx.listener(|this, _: &ClickEvent, _, _| this.host.restart())),
                 )],
                 None,
@@ -122,12 +127,12 @@ impl SolixApp {
             ],
             None => [FlowState::default(); 4],
         };
-        let battery_label = s.map_or("Batterie", |s| s.battery_flow_label());
-        let grid_label = s.map_or("Netz", |s| s.grid_flow_label());
+        let battery_label = s.map_or(t("Battery", "Batterie"), |s| s.battery_flow_label());
+        let grid_label = s.map_or(t("Grid", "Netz"), |s| s.grid_flow_label());
         let updated = match (&self.connection, &self.snapshot) {
-            (Connection::Error(_), _) => "Verbindung unterbrochen".to_string(),
+            (Connection::Error(_), _) => t("Connection lost", "Verbindung unterbrochen").to_string(),
             (_, Some(s)) => clock(s.timestamp_ms, "%H:%M:%S"),
-            _ => "Noch keine Daten".to_string(),
+            _ => t("No data yet", "Noch keine Daten").to_string(),
         };
 
         let (node_width, tile, tile_radius, tile_icon, value_size) =
@@ -168,7 +173,7 @@ impl SolixApp {
                         .items_start()
                         .justify_between()
                         .gap(px(16.))
-                        .child(section_title("LIVE", "Energiefluss", palette))
+                        .child(section_title("LIVE", t("Energy flow", "Energiefluss"), palette))
                         .child(muted(updated, palette)),
                 )
             })
@@ -185,7 +190,7 @@ impl SolixApp {
                             .top(px(22.)),
                     )
                     .child(
-                        node(Icon::Home, palette.home, "Haus", value(|s| s.load_w))
+                        node(Icon::Home, palette.home, t("Home", "Haus"), value(|s| s.load_w))
                             .absolute()
                             .right(relative(0.03))
                             .top(px(22.)),
@@ -284,7 +289,7 @@ impl SolixApp {
             .items_start()
             .justify_between()
             .gap(px(16.))
-            .child(section_title("SPEICHER", "Batterie", palette))
+            .child(section_title(t("STORAGE", "SPEICHER"), t("Battery", "Batterie"), palette))
             .child(
                 div()
                     .px(px(10.))
@@ -312,8 +317,8 @@ impl SolixApp {
                             .flex()
                             .flex_col()
                             .gap(px(10.))
-                            .child(meta_box("Kapazität", capacity))
-                            .child(meta_box("Modus", mode)),
+                            .child(meta_box(t("Capacity", "Kapazität"), capacity))
+                            .child(meta_box(t("Mode", "Modus"), mode)),
                     ),
             )
         } else {
@@ -327,8 +332,8 @@ impl SolixApp {
                     div()
                         .flex()
                         .gap(px(10.))
-                        .child(meta_box("Kapazität", capacity))
-                        .child(meta_box("Modus", mode)),
+                        .child(meta_box(t("Capacity", "Kapazität"), capacity))
+                        .child(meta_box(t("Mode", "Modus"), mode)),
                 )
         }
     }
@@ -374,10 +379,10 @@ impl SolixApp {
             .grid()
             .grid_cols(columns)
             .gap(px(14.))
-            .child(metric(Icon::Sun, palette.solar, "PV-Erzeugung gesamt", s.map_or("— kWh".into(), |s| energy(s.pv_total_kwh))))
-            .child(metric(Icon::Battery, palette.primary, "Geladen gesamt", s.map_or("— kWh".into(), |s| energy(s.charge_total_kwh))))
-            .child(metric(Icon::Bolt, palette.violet, "Entladen gesamt", s.map_or("— kWh".into(), |s| energy(s.discharge_total_kwh))))
-            .child(metric(Icon::Grid, palette.grid, "AC-Ausgang", s.map_or("— W".into(), |s| watts(s.ac_output_w))))
+            .child(metric(Icon::Sun, palette.solar, t("Total PV generation", "PV-Erzeugung gesamt"), s.map_or("— kWh".into(), |s| energy(s.pv_total_kwh))))
+            .child(metric(Icon::Battery, palette.primary, t("Total charged", "Geladen gesamt"), s.map_or("— kWh".into(), |s| energy(s.charge_total_kwh))))
+            .child(metric(Icon::Bolt, palette.violet, t("Total discharged", "Entladen gesamt"), s.map_or("— kWh".into(), |s| energy(s.discharge_total_kwh))))
+            .child(metric(Icon::Grid, palette.grid, t("AC output", "AC-Ausgang"), s.map_or("— W".into(), |s| watts(s.ac_output_w))))
     }
 
     // ── Verlauf + Gerät ──────────────────────────────────────────────────────
@@ -421,7 +426,7 @@ impl SolixApp {
                 .justify_center()
                 .text_size(px(12.5))
                 .text_color(label_color)
-                .child("Der Verlauf erscheint nach den ersten Messungen.")
+                .child(t("The history appears after the first readings.", "Der Verlauf erscheint nach den ersten Messungen."))
                 .into_any_element()
         } else {
             div()
@@ -484,7 +489,7 @@ impl SolixApp {
                     .items_start()
                     .justify_between()
                     .gap(px(16.))
-                    .child(section_title("LETZTE 60 MINUTEN", "Leistungsverlauf", palette))
+                    .child(section_title(t("LAST 60 MINUTES", "LETZTE 60 MINUTEN"), t("Power history", "Leistungsverlauf"), palette))
                     .when(layout != Layout::Narrow, |this| {
                         this.child(
                             div()
@@ -493,9 +498,9 @@ impl SolixApp {
                                 .gap(px(12.))
                                 .text_size(px(11.))
                                 .child(legend_item("PV", palette.solar))
-                                .child(legend_item("Haus", palette.home))
-                                .child(legend_item("Batterie", palette.violet))
-                                .child(legend_item("Netz", palette.grid)),
+                                .child(legend_item(t("Home", "Haus"), palette.home))
+                                .child(legend_item(t("Battery", "Batterie"), palette.violet))
+                                .child(legend_item(t("Grid", "Netz"), palette.grid)),
                         )
                     }),
             )
@@ -520,20 +525,20 @@ impl SolixApp {
                         .child(value),
                 )
         };
-        let source = if self.settings.demo_mode { "Demo-Daten" } else { "Lokal · Modbus TCP" };
+        let source = if self.settings.demo_mode { t("Demo data", "Demo-Daten") } else { t("Local · Modbus TCP", "Lokal · Modbus TCP") };
         surface(palette)
             .p(px(22.))
             .min_h(px(270.))
-            .child(section_title("ANLAGE", "Gerät", palette))
+            .child(section_title(t("SYSTEM", "ANLAGE"), t("Device", "Gerät"), palette))
             .child(
                 div()
                     .mt(px(18.))
-                    .child(row("Modell", s.map_or("—".into(), |s| s.device_model.clone()), false))
+                    .child(row(t("Model", "Modell"), s.map_or("—".into(), |s| s.device_model.clone()), false))
                     .child(row("Firmware", s.map_or("—".into(), |s| s.firmware.clone()), false))
-                    .child(row("Max. Laden", s.map_or("— W".into(), |s| watts(s.max_charge_w)), false))
-                    .child(row("Max. Entladen", s.map_or("— W".into(), |s| watts(s.max_discharge_w)), false))
-                    .child(row("Datenquelle", source.into(), false))
-                    .child(row("App-Version", format!("v{}", Version::current()), true)),
+                    .child(row(t("Max. charge", "Max. Laden"), s.map_or("— W".into(), |s| watts(s.max_charge_w)), false))
+                    .child(row(t("Max. discharge", "Max. Entladen"), s.map_or("— W".into(), |s| watts(s.max_discharge_w)), false))
+                    .child(row(t("Data source", "Datenquelle"), source.into(), false))
+                    .child(row(t("App version", "App-Version"), format!("v{}", Version::current()), true)),
             )
     }
 
@@ -633,19 +638,19 @@ impl SolixApp {
 
         let test_box = match &dialog.test {
             TestState::Hidden => None,
-            TestState::Running => Some(("Verbindung wird geprüft …".to_string(), palette.on_surface)),
+            TestState::Running => Some((t("Checking connection …", "Verbindung wird geprüft …").to_string(), palette.on_surface)),
             TestState::Success(message) => Some((message.clone(), palette.primary)),
             TestState::Failure(message) => Some((message.clone(), palette.danger)),
         };
 
         let update_status = match &self.update {
-            UpdateState::Checking => "Suche nach Updates …".to_string(),
-            UpdateState::UpToDate => format!("v{} ist aktuell", Version::current()),
-            UpdateState::Available(update) => format!("v{} verfügbar", update.version),
-            UpdateState::Downloading { .. } => "Update wird geladen …".into(),
-            UpdateState::Installed(version) => format!("v{version} installiert – Neustart nötig"),
+            UpdateState::Checking => t("Checking for updates …", "Suche nach Updates …").to_string(),
+            UpdateState::UpToDate => tr!("v{} is up to date", "v{} ist aktuell", Version::current()),
+            UpdateState::Available(update) => tr!("v{} available", "v{} verfügbar", update.version),
+            UpdateState::Downloading { .. } => t("Downloading update …", "Update wird geladen …").into(),
+            UpdateState::Installed(version) => tr!("v{version} installed – restart required", "v{version} installiert – Neustart nötig"),
             UpdateState::Failed(error) => error.clone(),
-            UpdateState::Idle => format!("Installiert: v{}", Version::current()),
+            UpdateState::Idle => tr!("Installed: v{}", "Installiert: v{}", Version::current()),
         };
         let updates_enabled = self.host.update_mode() != UpdateMode::Disabled;
         let narrow = layout == Layout::Narrow;
@@ -677,13 +682,13 @@ impl SolixApp {
                         div()
                             .flex()
                             .flex_col()
-                            .child(eyebrow(spaced("VERBINDUNG"), palette))
+                            .child(eyebrow(spaced(t("CONNECTION", "VERBINDUNG")), palette))
                             .child(
                                 div()
                                     .mt(px(4.))
                                     .text_size(px(21.5))
                                     .font_weight(FontWeight::BOLD)
-                                    .child("Einstellungen"),
+                                    .child(t("Settings", "Einstellungen")),
                             ),
                     )
                     .child(
@@ -699,10 +704,18 @@ impl SolixApp {
                     .text_size(px(13.))
                     .line_height(relative(1.5))
                     .text_color(palette.on_surface_variant)
-                    .child("Die Daten bleiben in deinem Heimnetz. Es werden keine Anker-Zugangsdaten benötigt."),
+                    .child(t(
+                        "Your data stays in your home network. No Anker account credentials are required.",
+                        "Die Daten bleiben in deinem Heimnetz. Es werden keine Anker-Zugangsdaten benötigt.",
+                    )),
             )
             .child(
-                switch_row("demo", "Demo-Modus", "Oberfläche ohne echte Anlage ausprobieren".into(), demo).on_click(
+                switch_row(
+                    "demo",
+                    t("Demo mode", "Demo-Modus"),
+                    t("Try the interface without a real system", "Oberfläche ohne echte Anlage ausprobieren").into(),
+                    demo,
+                ).on_click(
                     cx.listener(|this, _: &ClickEvent, _, cx| {
                         if let Some(dialog) = this.dialog.as_mut() {
                             dialog.demo_mode = !dialog.demo_mode;
@@ -717,13 +730,13 @@ impl SolixApp {
                     .flex()
                     .flex_col()
                     .gap(px(13.))
-                    .child(field("IP-Adresse oder Hostname", &dialog.host, window, cx))
+                    .child(field(t("IP address or hostname", "IP-Adresse oder Hostname"), &dialog.host, window, cx))
                     .child(
                         div()
                             .flex()
                             .gap(px(13.))
                             .child(field("Port", &dialog.port, window, cx).flex_1())
-                            .child(field("Geräte-ID", &dialog.unit, window, cx).flex_1()),
+                            .child(field(t("Device ID", "Geräte-ID"), &dialog.unit, window, cx).flex_1()),
                     )
                     .child(
                         div()
@@ -735,7 +748,7 @@ impl SolixApp {
                                     .pl(px(4.))
                                     .text_size(px(11.5))
                                     .text_color(palette.on_surface_variant)
-                                    .child("Aktualisierung"),
+                                    .child(t("Refresh interval", "Aktualisierung")),
                             )
                             .child(refresh_chips),
                     ),
@@ -762,8 +775,12 @@ impl SolixApp {
                         .child(
                             switch_row(
                                 "auto-update",
-                                "Automatisch nach Updates suchen",
-                                format!("Beim Start github.com/{} abgleichen", self.host.update_repo()),
+                                t("Check for updates automatically", "Automatisch nach Updates suchen"),
+                                tr!(
+                                    "Compare with github.com/{} at startup",
+                                    "Beim Start github.com/{} abgleichen",
+                                    self.host.update_repo()
+                                ),
                                 dialog.auto_update_check,
                             )
                             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
@@ -781,7 +798,7 @@ impl SolixApp {
                                 .gap(px(12.))
                                 .child(muted(update_status, palette).flex_1().min_w_0())
                                 .child(
-                                    button("check-updates", "Jetzt prüfen", false, palette).on_click(cx.listener(
+                                    button("check-updates", t("Check now", "Jetzt prüfen"), false, palette).on_click(cx.listener(
                                         |this, _: &ClickEvent, _, cx| this.check_updates(true, cx),
                                     )),
                                 ),
@@ -796,12 +813,12 @@ impl SolixApp {
                     .justify_end()
                     .gap(px(10.))
                     .child(
-                        button("test-connection", "Verbindung testen", false, palette)
+                        button("test-connection", t("Test connection", "Verbindung testen"), false, palette)
                             .when(dialog.test == TestState::Running, |this| this.opacity(0.55))
                             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.test_connection(cx))),
                     )
                     .child(
-                        button("save-settings", "Speichern", true, palette).on_click(cx.listener(
+                        button("save-settings", t("Save", "Speichern"), true, palette).on_click(cx.listener(
                             |this, _: &ClickEvent, window, cx| this.submit_settings(window, cx),
                         )),
                     ),

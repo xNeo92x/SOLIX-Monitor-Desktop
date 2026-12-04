@@ -7,11 +7,13 @@
 //! * [`reader`] – liest einen vollständigen [`Snapshot`] (live oder Demo)
 //! * [`settings`] – Verbindungseinstellungen inkl. Validierung und Persistenz
 //! * [`history`] – 60-Minuten-Leistungsverlauf
+//! * [`i18n`] – English/German texts, chosen from the system language
 //! * [`format`] – Anzeigeformatierung (W/kW, kWh/MWh)
 //! * [`update`] – Abgleich mit GitHub-Releases (Feature `update-check`)
 
 pub mod format;
 pub mod history;
+pub mod i18n;
 pub mod modbus;
 pub mod model;
 pub mod reader;

@@ -1,46 +1,50 @@
 # SOLIX Monitor – Desktop (GPUI)
 
-Schlanke, lokale Desktop-App für die **Anker SOLIX Solarbank 4 E5000 Pro** –
-neu aufgebaut mit [GPUI](https://gpui.rs/), dem GPU-beschleunigten
-UI-Framework von Zed. Läuft nativ unter **Linux** (Wayland & X11) und
-**Windows**, liest die Live-Daten direkt per Modbus TCP aus dem Heimnetz und
-benötigt weder Home Assistant noch einen Cloud-Login.
+**English** · [Deutsch](README.de.md)
 
-Dies ist die Nachfolgeversion von
+A lean, local desktop app for the **Anker SOLIX Solarbank 4 E5000 Pro** –
+rebuilt with [GPUI](https://gpui.rs/), the GPU-accelerated UI framework from
+Zed. It runs natively on **Linux** (Wayland & X11) and **Windows**, reads live
+data directly from your home network via Modbus TCP and needs neither Home
+Assistant nor a cloud login.
+
+This is the successor of
 [SOLIX-Monitor](https://github.com/xNeo92x/SOLIX-Monitor) (Tauri/WebView).
-Die visuelle Struktur ist unverändert, die Oberfläche wird aber nicht mehr in
-einer WebView, sondern direkt auf der GPU gezeichnet. Die Android-Version
-liegt in [SOLIX-Monitor-Android](https://github.com/xNeo92x/SOLIX-Monitor-Android)
-und verwendet dieselbe Oberfläche.
+The visual structure is unchanged, but the interface is now drawn directly on
+the GPU instead of inside a WebView. The Android version lives in
+[SOLIX-Monitor-Android](https://github.com/xNeo92x/SOLIX-Monitor-Android)
+and uses the same interface.
 
-## Funktionen
+## Features
 
-- Live-Energiefluss für PV, Haus, Batterie und Netz mit animierten Flussrichtungen
-- Akkustand, Lade-/Entladeleistung und Betriebszustand
-- Netzbezug und Einspeisung getrennt dargestellt
-- Erzeugung, Lade-/Entladeenergie, Kapazität und Firmware
-- 60-Minuten-Leistungsverlauf (bleibt über Neustarts erhalten)
-- Material-3-Oberfläche mit Hell-/Dunkel-/Systemmodus
-- Kompakter, stets sichtbarer Widget-Modus (`--widget`)
-- Automatische Aktualisierung und Wiederverbindung
-- Demo-Modus zum Ausprobieren ohne Anlage
-- **Eingebauter Updater**: gleicht die GitHub-Releases dieses Repositorys ab,
-  lädt neue Versionen herunter, prüft die SHA-256-Prüfsumme und ersetzt die
-  Programmdatei – danach genügt ein Klick auf „Neu starten“
-- Rein lesender Zugriff: Die App schreibt keine Register
+- Live energy flow for PV, home, battery and grid with animated flow directions
+- Battery level, charge/discharge power and operating state
+- Grid import and export shown separately
+- Generation, charged/discharged energy, capacity and firmware
+- 60-minute power history (kept across restarts)
+- Material 3 interface with light, dark and system theme
+- Compact, always-on-top widget mode (`--widget`)
+- Automatic refresh and reconnect
+- Demo mode to try it out without a system
+- English and German – picked automatically from the system language (other
+  languages fall back to English)
+- **Built-in updater**: compares the GitHub releases of this repository,
+  downloads new versions, verifies the SHA-256 checksum and replaces the
+  executable – afterwards a click on “Restart” is all it takes
+- Read-only access: the app never writes registers
 
 ## Installation
 
-Fertige Programmdateien gibt es unter **Releases**:
+Prebuilt binaries are available under **Releases**:
 
-| System  | Datei                               |
+| System  | File                                |
 | ------- | ----------------------------------- |
 | Linux   | `solix-monitor-linux-x86_64`        |
 | Windows | `solix-monitor-windows-x86_64.exe`  |
 
-Damit der Updater die Datei später selbst ersetzen kann, sollte sie an einem
-für den Benutzer beschreibbaren Ort liegen. Die mitgelieferten Skripte
-erledigen das inklusive Startmenü-Eintrag:
+So that the updater can replace the file later, it should live in a
+user-writable location. The included scripts take care of that, including a
+start menu entry:
 
 ```bash
 ./scripts/install-linux.sh ./solix-monitor-linux-x86_64
@@ -50,122 +54,125 @@ erledigen das inklusive Startmenü-Eintrag:
 .\scripts\install-windows.ps1 .\solix-monitor-windows-x86_64.exe
 ```
 
-Einstellungen der bisherigen Tauri-Version werden automatisch übernommen
-(gleicher Konfigurationsordner `de.solix-monitor.desktop`).
+Settings from the previous Tauri version are picked up automatically (same
+configuration folder `de.solix-monitor.desktop`).
 
-## Solarbank vorbereiten
+## Preparing the Solarbank
 
-1. In der Anker-App die Solarbank öffnen.
-2. **Einstellungen → Steuerung durch Drittanbieter → Modbus TCP** aktivieren.
-3. Die dort angezeigte lokale IP-Adresse notieren.
-4. In SOLIX Monitor die IP eintragen. Standardwerte: Port `502`, Geräte-ID `1`.
+1. Open the Solarbank in the Anker app.
+2. Enable **Settings → Third-party control → Modbus TCP**.
+3. Note the local IP address shown there.
+4. Enter the IP in SOLIX Monitor. Defaults: port `502`, device ID `1`.
 
-Eine DHCP-Reservierung im Router verhindert, dass sich die IP später ändert.
+A DHCP reservation in your router prevents the IP from changing later.
 
 ## Updates
 
-Beim Start (abschaltbar in den Einstellungen) und auf Knopfdruck fragt die
-App `https://api.github.com/repos/xNeo92x/SOLIX-Monitor-Desktop/releases/latest`
-ab und vergleicht den Tag mit der installierten Version. Ist ein neueres
-Release vorhanden, erscheint oberhalb des Energieflusses ein Hinweis mit
-**Versionshinweise** und **Jetzt installieren**. Der Download wird gegen
-`SHA256SUMS.txt` aus demselben Release geprüft; erst dann wird die laufende
-Datei ersetzt (unter Windows über die bewährte Umbenennungsmethode von
-`self-replace`).
+At startup (can be turned off in the settings) and on demand, the app queries
+`https://api.github.com/repos/xNeo92x/SOLIX-Monitor-Desktop/releases/latest`
+and compares the tag with the installed version. If a newer release exists, a
+banner with **Release notes** and **Install now** appears above the energy
+flow. The download is checked against `SHA256SUMS.txt` from the same release;
+only then is the running file replaced (on Windows using the proven rename
+approach of `self-replace`).
 
-Ein neues Release entsteht automatisch, sobald ein Tag `vX.Y.Z` gepusht wird,
-der zur Version in `Cargo.toml` passt:
+A new release is created automatically as soon as a tag `vX.Y.Z` matching the
+version in `Cargo.toml` is pushed:
 
 ```bash
-# Version in Cargo.toml anheben, committen, dann:
-git tag v0.2.1
-git push origin v0.2.1
+# bump the version in Cargo.toml, commit, then:
+git tag v0.3.1
+git push origin v0.3.1
 ```
 
-Der Workflow `.github/workflows/build.yml` baut Linux- und Windows-Dateien,
-erzeugt `SHA256SUMS.txt` und veröffentlicht das Release.
+The workflow `.github/workflows/build.yml` builds the Linux and Windows
+binaries, creates `SHA256SUMS.txt` and publishes the release.
 
-Ohne Oberfläche geht das auch im Terminal:
+This also works without a window, in the terminal:
 
 ```bash
 solix-monitor --update
 ```
 
-Mit `SOLIX_DISABLE_UPDATES=1` lässt sich die Update-Prüfung komplett
-abschalten (z. B. für Paketmanager-Installationen).
+`SOLIX_DISABLE_UPDATES=1` turns the update check off completely (e.g. for
+package manager installations).
 
-## Entwicklung
+## Language
 
-Voraussetzungen:
+At startup the app uses the language of the operating system: German for a
+German locale (`de`, `de-AT`, `de_CH` …), English otherwise. For testing, the
+language can be forced with `SOLIX_LANG=en` or `SOLIX_LANG=de`.
+
+## Development
+
+Requirements:
 
 - Rust stable (≥ 1.95)
-- Linux: Vulkan-fähiger Grafiktreiber sowie die Entwicklungspakete für
-  Wayland, X11/xkbcommon, Fontconfig und FreeType
+- Linux: a Vulkan-capable graphics driver plus the development packages for
+  Wayland, X11/xkbcommon, Fontconfig and FreeType
 - Windows: Microsoft C++ Build Tools
 
-Auf CachyOS/Arch Linux:
+On CachyOS/Arch Linux:
 
 ```bash
 sudo pacman -S --needed base-devel vulkan-icd-loader wayland libxkbcommon-x11 fontconfig freetype2
 ```
 
-Auf Debian/Ubuntu:
+On Debian/Ubuntu:
 
 ```bash
 sudo apt install pkg-config clang libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev \
   libvulkan-dev libfontconfig-dev libfreetype-dev libx11-xcb-dev libxcb1-dev libasound2-dev
 ```
 
-Starten und testen:
+Run and test:
 
 ```bash
-cargo run                 # Desktop-App
-cargo run -- --widget     # direkt im Widget-Modus
-cargo test -p solix-core  # Modbus-, Format-, Verlaufs- und Updater-Tests
-cargo build --release     # optimierte Programmdatei unter target/release/
+cargo run                 # desktop app
+cargo run -- --widget     # start directly in widget mode
+cargo test -p solix-core  # Modbus, formatting, history, language and updater tests
+cargo build --release     # optimized binary in target/release/
 ```
 
-### Aufbau
+### Structure
 
 ```text
-crates/solix-core   Modbus-TCP-Client, Registerdekodierung, Einstellungen,
-                    Verlauf, Formatierung, GitHub-Release-Abgleich (ohne UI)
-crates/solix-ui     GPUI-Oberfläche (Layout, Energiefluss, Diagramm, Dialog),
-                    plattformneutral über das Trait `Host`
-app                 Desktop-Einstieg: Fenster, Widget-Modus, Self-Update
+crates/solix-core   Modbus TCP client, register decoding, settings, history,
+                    formatting, languages, GitHub release check (no UI)
+crates/solix-ui     GPUI interface (layout, energy flow, chart, dialog),
+                    platform-neutral via the `Host` trait
+app                 Desktop entry point: windows, widget mode, self-update
 ```
 
-`solix-core` und `solix-ui` werden von der Android-App per Git-Abhängigkeit
-eingebunden, damit beide Plattformen identisch aussehen.
+`solix-core` and `solix-ui` are pulled into the Android app as Git
+dependencies so both platforms look identical.
 
-GPUI wird als Zed-Snapshot `gpui-pre 0.3.12` zusammen mit der
-Komponentenbibliothek `gpui-kit 0.9.1` verwendet. Die Versionen sind exakt
-festgelegt, weil `gpui-mobile` (Android) auf genau diesem Stand aufsetzt.
+GPUI is used as the Zed snapshot `gpui-pre 0.3.12` together with the component
+library `gpui-kit 0.9.1`. The versions are pinned exactly because
+`gpui-mobile` (Android) builds on precisely this state.
 
-### Bekannte Unterschiede zur Tauri-Version
+### Known differences from the Tauri version
 
-- Kein Tray-Symbol: GPUI bietet derzeit keine Tray-API. Der Widget-Modus
-  ersetzt das schnelle „Nebenbei-Anzeigen“.
-- Unter Wayland entscheidet der Compositor, ob das Widget-Fenster wirklich
-  über anderen Fenstern bleibt.
+- No tray icon: GPUI currently has no tray API. The widget mode replaces the
+  quick “keep an eye on it” use case.
+- On Wayland the compositor decides whether the widget window really stays
+  above other windows.
 
-## Datenschutz und Sicherheit
+## Privacy and security
 
-Die Anwendung kommuniziert mit der in den Einstellungen angegebenen Adresse
-im lokalen Netz und – nur für die Update-Prüfung – mit `api.github.com` bzw.
-`github.com`. Es gibt keine Telemetrie, Werbung oder Cloud-Anmeldung.
-Gespeichert werden nur Verbindungseinstellungen und lokale Diagrammwerte;
-keine Anker-Zugangsdaten. Der Modbus-Client implementiert nur Lesefunktionen
-(`FC03`/`FC04`).
+The application talks to the address configured in the settings on your local
+network and – only for the update check – to `api.github.com` and
+`github.com`. There is no telemetry, advertising or cloud login. Only
+connection settings and local chart values are stored; no Anker credentials.
+The Modbus client implements read functions only (`FC03`/`FC04`).
 
-## Unterstützte Geräte
+## Supported devices
 
-Die enthaltene Registerbelegung ist gezielt für die **Solarbank 4 E5000 Pro**
-erstellt und gegen Version 1.5.0 der offiziellen Anker-Integration geprüft.
-Andere SOLIX-Modelle können abweichende Register verwenden und werden deshalb
-absichtlich nicht als kompatibel ausgewiesen.
+The included register map was created specifically for the **Solarbank 4
+E5000 Pro** and checked against version 1.5.0 of the official Anker
+integration. Other SOLIX models may use different registers and are therefore
+deliberately not listed as compatible.
 
-## Lizenz
+## License
 
-MIT. Hinweise zur verwendeten Registerreferenz stehen in
-`THIRD_PARTY_NOTICES.md`.
+MIT. Notes on the register reference used are in `THIRD_PARTY_NOTICES.md`.

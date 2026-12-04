@@ -66,7 +66,11 @@ pub trait Host: 'static {
 
     /// Ersetzt die laufende Programmdatei durch `data` (nur `SelfReplace`).
     fn install_update(&self, _data: Vec<u8>) -> Result<(), String> {
-        Err("Automatische Installation wird auf diesem System nicht unterstützt.".into())
+        Err(solix_core::i18n::t(
+            "Automatic installation is not supported on this system.",
+            "Automatische Installation wird auf diesem System nicht unterstützt.",
+        )
+        .into())
     }
 
     /// Startet die Anwendung neu (nach einer Installation).

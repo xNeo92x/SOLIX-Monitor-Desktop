@@ -23,7 +23,7 @@ impl ModbusTcpClient {
         let target = format!("{host}:{port}");
         let addresses: Vec<SocketAddr> = (host, port)
             .to_socket_addrs()
-            .map_err(|error| format!("Adresse konnte nicht aufgelöst werden: {error}"))?
+            .map_err(|error| crate::tr!("Could not resolve address: {error}", "Adresse konnte nicht aufgelöst werden: {error}"))?
             .collect();
 
         let mut last_error = None;
@@ -34,12 +34,10 @@ impl ModbusTcpClient {
             }
         }
 
-        Err(format!(
-            "Keine Verbindung zu {target}: {}",
-            last_error
-                .map(|error| error.to_string())
-                .unwrap_or_else(|| "keine gültige Adresse".into())
-        ))
+        let reason = last_error
+            .map(|error| error.to_string())
+            .unwrap_or_else(|| crate::i18n::t("no valid address", "keine gültige Adresse").into());
+        Err(crate::tr!("No connection to {target}: {reason}", "Keine Verbindung zu {target}: {reason}"))
     }
 
     /// Verwendet einen bereits verbundenen Stream.
@@ -68,25 +66,25 @@ impl ModbusTcpClient {
 
     fn read_registers(&mut self, function: u8, address: u16, count: u16) -> Result<Vec<u16>, String> {
         if count == 0 || count > 125 {
-            return Err("Ungültige Modbus-Registeranzahl".into());
+            return Err(crate::i18n::t("Invalid Modbus register count", "Ungültige Modbus-Registeranzahl").into());
         }
 
         self.transaction_id = self.transaction_id.wrapping_add(1);
         let request = build_request(self.transaction_id, self.unit_id, function, address, count);
         self.stream
             .write_all(&request)
-            .map_err(|error| format!("Modbus-Anfrage fehlgeschlagen: {error}"))?;
+            .map_err(|error| crate::tr!("Modbus request failed: {error}", "Modbus-Anfrage fehlgeschlagen: {error}"))?;
 
         let mut header = [0_u8; 7];
         self.stream
             .read_exact(&mut header)
-            .map_err(|error| format!("Keine Modbus-Antwort: {error}"))?;
+            .map_err(|error| crate::tr!("No Modbus response: {error}", "Keine Modbus-Antwort: {error}"))?;
 
         let length = validate_header(&header, self.transaction_id, self.unit_id)?;
         let mut payload = vec![0_u8; length - 1];
         self.stream
             .read_exact(&mut payload)
-            .map_err(|error| format!("Unvollständige Modbus-Antwort: {error}"))?;
+            .map_err(|error| crate::tr!("Incomplete Modbus response: {error}", "Unvollständige Modbus-Antwort: {error}"))?;
 
         parse_payload(&payload, function, address, count)
     }
@@ -109,10 +107,10 @@ pub(crate) fn validate_header(header: &[u8; 7], tx: u16, unit_id: u8) -> Result<
     let protocol = u16::from_be_bytes([header[2], header[3]]);
     let length = u16::from_be_bytes([header[4], header[5]]) as usize;
     if response_tx != tx || protocol != 0 || header[6] != unit_id {
-        return Err("Ungültiger Modbus-Antwortkopf".into());
+        return Err(crate::i18n::t("Invalid Modbus response header", "Ungültiger Modbus-Antwortkopf").into());
     }
     if !(2..=254).contains(&length) {
-        return Err("Ungültige Modbus-Antwortlänge".into());
+        return Err(crate::i18n::t("Invalid Modbus response length", "Ungültige Modbus-Antwortlänge").into());
     }
     Ok(length)
 }
@@ -120,16 +118,17 @@ pub(crate) fn validate_header(header: &[u8; 7], tx: u16, unit_id: u8) -> Result<
 pub(crate) fn parse_payload(payload: &[u8], function: u8, address: u16, count: u16) -> Result<Vec<u16>, String> {
     if payload.first() == Some(&(function | 0x80)) {
         let code = payload.get(1).copied().unwrap_or(0);
-        return Err(format!("Modbus-Ausnahme 0x{code:02X} bei Register {address}"));
+        return Err(crate::tr!("Modbus exception 0x{code:02X} at register {address}", "Modbus-Ausnahme 0x{code:02X} bei Register {address}"));
     }
     if payload.first() != Some(&function) || payload.len() < 2 {
-        return Err("Unerwartete Modbus-Funktion in der Antwort".into());
+        return Err(crate::i18n::t("Unexpected Modbus function in response", "Unerwartete Modbus-Funktion in der Antwort").into());
     }
 
     let byte_count = payload[1] as usize;
     let expected = count as usize * 2;
     if byte_count != expected || payload.len() < byte_count + 2 {
-        return Err(format!(
+        return Err(crate::tr!(
+            "Wrong data length: expected {expected}, got {byte_count} bytes",
             "Falsche Datenlänge: erwartet {expected}, erhalten {byte_count} Byte"
         ));
     }

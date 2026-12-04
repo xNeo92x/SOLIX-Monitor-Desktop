@@ -27,9 +27,9 @@ impl ThemePreference {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::System => "Systemdarstellung",
-            Self::Dark => "Dunkle Darstellung",
-            Self::Light => "Helle Darstellung",
+            Self::System => crate::i18n::t("System theme", "Systemdarstellung"),
+            Self::Dark => crate::i18n::t("Dark theme", "Dunkle Darstellung"),
+            Self::Light => crate::i18n::t("Light theme", "Helle Darstellung"),
         }
     }
 }
@@ -64,16 +64,16 @@ impl Default for Settings {
 impl Settings {
     pub fn validate(&self) -> Result<(), String> {
         if !self.demo_mode && self.host.trim().is_empty() {
-            return Err("Bitte eine lokale IP-Adresse eintragen.".into());
+            return Err(crate::i18n::t("Please enter a local IP address.", "Bitte eine lokale IP-Adresse eintragen.").into());
         }
         if self.port == 0 {
-            return Err("Der Port muss zwischen 1 und 65535 liegen.".into());
+            return Err(crate::i18n::t("The port must be between 1 and 65535.", "Der Port muss zwischen 1 und 65535 liegen.").into());
         }
         if !(1..=247).contains(&self.unit_id) {
-            return Err("Die Geräte-ID muss zwischen 1 und 247 liegen.".into());
+            return Err(crate::i18n::t("The device ID must be between 1 and 247.", "Die Geräte-ID muss zwischen 1 und 247 liegen.").into());
         }
         if !REFRESH_CHOICES.contains(&self.refresh_seconds) {
-            return Err("Ungültiges Aktualisierungsintervall.".into());
+            return Err(crate::i18n::t("Invalid refresh interval.", "Ungültiges Aktualisierungsintervall.").into());
         }
         Ok(())
     }
