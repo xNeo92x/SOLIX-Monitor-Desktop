@@ -21,7 +21,7 @@ pub trait Host: 'static {
     /// Ordner für `settings.json` und `history.json`.
     fn config_dir(&self) -> Option<PathBuf>;
 
-    /// Ob der verlauf zwischen Starts erhalten bleiben soll.
+    /// Ob der Verlauf zwischen Starts erhalten bleiben soll.
     fn persist_history(&self) -> bool {
         true
     }
@@ -34,6 +34,12 @@ pub trait Host: 'static {
     /// Kompakte Darstellung erzwingen (z. B. sehr schmale Displays).
     fn is_touch(&self) -> bool {
         false
+    }
+
+    /// Bereiche, die von Status- und Navigationsleiste verdeckt werden
+    /// (oben, unten, links, rechts) in logischen Pixeln.
+    fn safe_area(&self) -> (f32, f32, f32, f32) {
+        (0., 0., 0., 0.)
     }
 
     /// Optionaler eigener Socket-Aufbau (Android: über WLAN routen).

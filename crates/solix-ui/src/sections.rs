@@ -90,9 +90,12 @@ impl SolixApp {
 
     // ── Energiefluss + Batterie ─────────────────────────────────────────────
 
-    pub(super) fn render_hero(&self, layout: Layout, palette: &Palette) -> impl IntoElement {
+    pub(super) fn render_hero(&self, layout: Layout, palette: &Palette, window: &Window) -> impl IntoElement {
         let widget = self.widget_mode;
-        let flow = self.render_flow_card(palette);
+        // Schmale Displays (Smartphones): kleinere Knoten, damit sich die
+        // untere Reihe (Batterie/Netz) nicht überlappt.
+        let compact = window.viewport_size().width.as_f32() < 520.;
+        let flow = self.render_flow_card(palette, compact);
         let battery = self.render_battery_card(palette);
         if widget || layout != Layout::Wide {
             div().flex().flex_col().gap(px(if widget { 12. } else { 18. })).child(flow).child(battery)
@@ -105,7 +108,7 @@ impl SolixApp {
         }
     }
 
-    fn render_flow_card(&self, palette: &Palette) -> Div {
+    fn render_flow_card(&self, palette: &Palette, compact: bool) -> Div {
         let widget = self.widget_mode;
         let s = self.snapshot.as_ref().filter(|_| self.connection == Connection::Online);
         let value = |f: fn(&Snapshot) -> i32| s.map(|s| watts(f(s))).unwrap_or_else(|| "— W".into());
@@ -127,23 +130,32 @@ impl SolixApp {
             _ => "Noch keine Daten".to_string(),
         };
 
+        let (node_width, tile, tile_radius, tile_icon, value_size) =
+            if compact { (88., 52., 17., 26., 16.) } else { (112., 60., 20., 30., 18.) };
         let node = |icon_kind: Icon, color: Hsla, label: &'static str, value: String| {
             div()
                 .flex()
                 .flex_col()
                 .items_center()
                 .gap(px(2.))
-                .min_w(px(112.))
+                .min_w(px(node_width))
                 .child(
                     // Deckender Untergrund, damit die Flusslinien nicht durchscheinen.
                     div()
                         .mb(px(7.))
-                        .rounded(px(20.))
+                        .rounded(px(tile_radius))
                         .bg(palette.surface_card)
-                        .child(icon_tile(icon_kind, color, 60., 20., 30., 0.15)),
+                        .child(icon_tile(icon_kind, color, tile, tile_radius, tile_icon, 0.15)),
                 )
                 .child(div().text_size(px(12.)).text_color(palette.on_surface_variant).child(label))
-                .child(div().mt(px(2.)).text_size(px(18.)).font_weight(FontWeight::BOLD).child(value))
+                .child(
+                    div()
+                        .mt(px(2.))
+                        .text_size(px(value_size))
+                        .font_weight(FontWeight::BOLD)
+                        .whitespace_nowrap()
+                        .child(value),
+                )
         };
 
         surface(palette)

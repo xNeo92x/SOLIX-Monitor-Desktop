@@ -74,8 +74,19 @@ impl Host for DesktopHost {
 const MAIN_SIZE: (f32, f32) = (1180., 790.);
 const WIDGET_SIZE: (f32, f32) = (420., 664.);
 
+/// Fenstergröße; `SOLIX_WINDOW_SIZE=400x860` simuliert z. B. ein Smartphone.
+fn main_size() -> (f32, f32) {
+    std::env::var("SOLIX_WINDOW_SIZE")
+        .ok()
+        .and_then(|value| {
+            let (w, h) = value.split_once('x')?;
+            Some((w.trim().parse().ok()?, h.trim().parse().ok()?))
+        })
+        .unwrap_or(MAIN_SIZE)
+}
+
 fn open_window(app: &Entity<SolixApp>, widget: bool, cx: &mut App) -> Option<AnyWindowHandle> {
-    let (width, height) = if widget { WIDGET_SIZE } else { MAIN_SIZE };
+    let (width, height) = if widget { WIDGET_SIZE } else { main_size() };
     let bounds = Bounds::centered(None, size(px(width), px(height)), cx);
     let options = WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(bounds)),
@@ -111,7 +122,7 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.iter().any(|arg| arg == "--help" || arg == "-h") {
         println!(
-            "SOLIX Monitor {}\n\nOptionen:\n  --widget     im kompakten Widget-Modus starten\n  --settings   Einstellungen beim Start öffnen\n  --version    Version anzeigen\n\nUmgebungsvariablen:\n  SOLIX_CONFIG_DIR        alternativer Einstellungsordner\n  SOLIX_DISABLE_UPDATES   Update-Prüfung abschalten",
+            "SOLIX Monitor {}\n\nOptionen:\n  --widget     im kompakten Widget-Modus starten\n  --settings   Einstellungen beim Start öffnen\n  --version    Version anzeigen\n\nUmgebungsvariablen:\n  SOLIX_CONFIG_DIR        alternativer Einstellungsordner\n  SOLIX_DISABLE_UPDATES   Update-Prüfung abschalten\n  SOLIX_WINDOW_SIZE       Startgröße, z. B. 400x860",
             env!("CARGO_PKG_VERSION")
         );
         return;

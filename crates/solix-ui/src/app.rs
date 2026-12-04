@@ -576,6 +576,7 @@ impl Render for SolixApp {
         }
         let layout = self.layout(window);
         let padding = if self.widget_mode || layout == Layout::Narrow { 16. } else { 28. };
+        let (inset_top, inset_bottom, inset_left, inset_right) = self.host.safe_area();
 
         div()
             .id("solix-root")
@@ -614,12 +615,13 @@ impl Render for SolixApp {
                             .w_full()
                             .max_w(px(1460.))
                             .mx_auto()
-                            .px(px(padding))
-                            .pt(px(if self.widget_mode { 16. } else { 22. }))
-                            .pb(px(if self.widget_mode { 16. } else { 32. }))
+                            .pl(px(padding + inset_left))
+                            .pr(px(padding + inset_right))
+                            .pt(px(inset_top + if self.widget_mode { 16. } else { 22. }))
+                            .pb(px(inset_bottom + if self.widget_mode { 16. } else { 32. }))
                             .child(self.render_topbar(layout, &palette, cx))
                             .children(self.render_update_banner(&palette, cx))
-                            .child(self.render_hero(layout, &palette))
+                            .child(self.render_hero(layout, &palette, window))
                             .when(!self.widget_mode, |this| {
                                 this.child(self.render_metrics(layout, &palette))
                                     .child(self.render_details(layout, &palette))
@@ -630,7 +632,7 @@ impl Render for SolixApp {
             .children(self.toast.as_ref().map(|(message, _)| {
                 div()
                     .absolute()
-                    .bottom(px(20.))
+                    .bottom(px(20. + inset_bottom))
                     .left_0()
                     .right_0()
                     .flex()
