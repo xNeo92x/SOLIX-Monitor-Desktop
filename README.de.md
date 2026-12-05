@@ -36,16 +36,30 @@ und verwendet dieselbe Oberfläche.
 
 ## Installation
 
-Fertige Programmdateien gibt es unter **Releases**:
+**Schnellinstallation** (empfohlen) – eine Zeile lädt das neueste Release von
+GitHub, prüft die SHA-256-Prüfsumme, installiert und startet es:
+
+Linux (Terminal):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/xNeo92x/SOLIX-Monitor-Desktop/main/scripts/install-linux.sh | bash
+```
+
+Windows (PowerShell):
+
+```powershell
+irm https://raw.githubusercontent.com/xNeo92x/SOLIX-Monitor-Desktop/main/scripts/install-windows.ps1 | iex
+```
+
+**Manuelle Installation**: fertige Programmdateien gibt es unter **Releases**:
 
 | System  | Datei                               |
 | ------- | ----------------------------------- |
 | Linux   | `solix-monitor-linux-x86_64`        |
 | Windows | `solix-monitor-windows-x86_64.exe`  |
 
-**Feste Installation** (empfohlen): heruntergeladene Datei starten und
-**Einstellungen → Installation → Installieren** wählen oder einmal mit
-`--install` aufrufen:
+Heruntergeladene Datei starten und **Einstellungen → Installation →
+Installieren** wählen oder einmal mit `--install` aufrufen:
 
 ```bash
 chmod +x solix-monitor-linux-x86_64
@@ -56,6 +70,8 @@ chmod +x solix-monitor-linux-x86_64
 .\solix-monitor-windows-x86_64.exe --install
 ```
 
+In beiden Fällen landet das Programm hier:
+
 | System  | Programmdatei                                         | Verknüpfungen                                     |
 | ------- | ----------------------------------------------------- | ------------------------------------------------- |
 | Linux   | `~/.local/bin/solix-monitor`                          | Anwendungsmenü-Eintrag und Symbol (`solix-monitor.desktop`) |
@@ -65,8 +81,8 @@ Es sind keine Administratorrechte nötig, und der Ordner bleibt beschreibbar,
 damit der Updater die Datei ersetzen kann. Zum Anheften an die Fensterleiste
 mit der rechten Maustaste auf das laufende Fenster in der Leiste klicken und
 *Anheften* wählen. `--uninstall` entfernt Programm, Symbole und Verknüpfungen
-wieder (Einstellungen bleiben). Die Skripte unter `scripts/` machen dasselbe
-und können zusätzlich aus dem Quellcode bauen.
+wieder (Einstellungen bleiben). Die Skripte unter `scripts/` nehmen auch eine
+lokale Datei an oder bauen mit `--build` aus dem Quellcode.
 
 Einstellungen der bisherigen Tauri-Version werden automatisch übernommen
 (gleicher Konfigurationsordner `de.solix-monitor.desktop`).

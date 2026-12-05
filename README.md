@@ -37,15 +37,30 @@ and uses the same interface.
 
 ## Installation
 
-Prebuilt binaries are available under **Releases**:
+**Quick install** (recommended) – one line downloads the latest release from
+GitHub, verifies its SHA-256 checksum, installs it and starts it:
+
+Linux (terminal):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/xNeo92x/SOLIX-Monitor-Desktop/main/scripts/install-linux.sh | bash
+```
+
+Windows (PowerShell):
+
+```powershell
+irm https://raw.githubusercontent.com/xNeo92x/SOLIX-Monitor-Desktop/main/scripts/install-windows.ps1 | iex
+```
+
+**Manual install**: prebuilt binaries are available under **Releases**:
 
 | System  | File                                |
 | ------- | ----------------------------------- |
 | Linux   | `solix-monitor-linux-x86_64`        |
 | Windows | `solix-monitor-windows-x86_64.exe`  |
 
-**Permanent installation** (recommended): start the downloaded file and click
-**Settings → Installation → Install**, or run it once with `--install`:
+Start the downloaded file and click **Settings → Installation → Install**, or
+run it once with `--install`:
 
 ```bash
 chmod +x solix-monitor-linux-x86_64
@@ -56,6 +71,8 @@ chmod +x solix-monitor-linux-x86_64
 .\solix-monitor-windows-x86_64.exe --install
 ```
 
+Either way the program ends up here:
+
 | System  | Program file                                          | Shortcuts                                         |
 | ------- | ----------------------------------------------------- | ------------------------------------------------- |
 | Linux   | `~/.local/bin/solix-monitor`                          | application menu entry and icon (`solix-monitor.desktop`) |
@@ -65,7 +82,7 @@ No administrator rights are needed, and the folder stays writable so the
 updater can replace the file. To pin SOLIX Monitor to the taskbar, right-click
 the running window's taskbar entry and choose *Pin*. `--uninstall` removes
 program, icons and shortcuts again (settings are kept). The scripts in
-`scripts/` do the same and can also build from source.
+`scripts/` also accept a local file or `--build` to build from source.
 
 Settings from the previous Tauri version are picked up automatically (same
 configuration folder `de.solix-monitor.desktop`).

@@ -1,0 +1,56 @@
+name: Installer
+
+# Runs the one-line installers against the latest published release.
+on:
+  push:
+    branches: [main]
+    paths: ["scripts/install-*", ".github/workflows/installer.yml"]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Installer (Linux)
+    runs-on: ubuntu-latest
+    env:
+      SOLIX_NO_START: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - run: bash scripts/install-linux.sh < /dev/null
+      - run: |
+          ~/.local/bin/solix-monitor --version
+          test -f ~/.local/share/applications/solix-monitor.desktop
+          ~/.local/bin/solix-monitor --uninstall
+
+  windows:
+    name: Installer (Windows, ${{ matrix.shell }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [powershell, pwsh]
+    env:
+      SOLIX_NO_START: "1"
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    steps:
+      - uses: actions/checkout@v5
+      # Same as the README one-liner (`irm ... | iex`), but with the checked-out script.
+      - run: Get-Content -Raw scripts/install-windows.ps1 | Invoke-Expression
+      - run: |
+          $exe = Join-Path $env:LOCALAPPDATA "Programs\SOLIX Monitor\solix-monitor.exe"
+          if (-not (Test-Path $exe)) { throw "EXE missing" }
+          $menu = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\SOLIX Monitor.lnk"
+          if (-not (Test-Path $menu)) { throw "Start menu shortcut missing" }
+          # A running EXE cannot delete itself on Windows, so uninstall from a copy.
+          $copy = Join-Path $env:RUNNER_TEMP "solix-uninstall.exe"
+          Copy-Item $exe $copy
+          $p = Start-Process -FilePath $copy -ArgumentList "--uninstall" -Wait -PassThru -NoNewWindow
+          if ($p.ExitCode -ne 0) { throw "Uninstall failed" }
+          if (Test-Path $menu) { throw "Shortcut still present" }
+          if (Test-Path $exe) { throw "EXE still present" }
