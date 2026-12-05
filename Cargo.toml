@@ -4,7 +4,7 @@ members = ["crates/solix-core", "crates/solix-ui", "app"]
 default-members = ["app"]
 
 [workspace.package]
-version = "0.3.1"
+version = "0.3.2"
 edition = "2024"
 license = "MIT"
 repository = "https://github.com/xNeo92x/SOLIX-Monitor-Desktop"
