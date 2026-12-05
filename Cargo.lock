@@ -6075,7 +6075,7 @@ dependencies = [
 
 [[package]]
 name = "solix-core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "log",
  "serde",
@@ -6086,7 +6086,7 @@ dependencies = [
 
 [[package]]
 name = "solix-monitor"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "dirs 6.0.0",
  "env_logger",
@@ -6102,7 +6102,7 @@ dependencies = [
 
 [[package]]
 name = "solix-ui"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "chrono",
