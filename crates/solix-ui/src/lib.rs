@@ -8,6 +8,7 @@
 
 mod app;
 pub mod assets;
+pub mod festive;
 mod graphics;
 pub mod host;
 pub mod theme;

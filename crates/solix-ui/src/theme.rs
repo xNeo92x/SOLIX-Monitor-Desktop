@@ -24,6 +24,12 @@ pub struct Palette {
     pub violet: Hsla,
     pub danger: Hsla,
     pub shadow: Hsla,
+    /// Weihnachts-Theme aktiv (Lichterkette, Schnee, festliche Akzente).
+    pub festive: bool,
+    /// Festliches Rot (Logo, Lichter, Farbverlauf).
+    pub berry: Hsla,
+    /// Festliches Gold (Gruß, Stern, Lichter).
+    pub gold: Hsla,
 }
 
 fn hex(value: u32) -> Hsla {
@@ -58,6 +64,9 @@ impl Palette {
             violet: hex(0x7c5cff),
             danger: hex(0xba1a1a),
             shadow: alpha(hex(0x20372c), 0.09),
+            festive: false,
+            berry: hex(0xc62828),
+            gold: hex(0xb7860b),
         }
     }
 
@@ -77,7 +86,44 @@ impl Palette {
             outline: hex(0x8a938d),
             outline_soft: hex(0x3f4943),
             shadow: alpha(hex(0x000000), 0.24),
+            berry: hex(0xef5350),
+            gold: hex(0xf2c14e),
             ..Self::light()
+        }
+    }
+
+    /// Weihnachts-Variante: Tannengrün, Beerenrot und Gold auf warmem
+    /// Untergrund (hell) bzw. tiefem Nachtgrün (dunkel). Die Energiefarben
+    /// bleiben unverändert, damit die Werte gleich lesbar sind.
+    pub fn christmas(dark: bool) -> Self {
+        if dark {
+            Self {
+                primary: hex(0x8fd9a4),
+                on_primary: hex(0x00391b),
+                primary_container: hex(0x1d5130),
+                on_primary_container: hex(0xabf5bf),
+                surface: hex(0x0c1410),
+                surface_low: hex(0x121c16),
+                surface_high: hex(0x1d2a22),
+                surface_card: alpha(hex(0x15201a), 0.94),
+                outline_soft: hex(0x34463a),
+                festive: true,
+                ..Self::dark()
+            }
+        } else {
+            Self {
+                primary: hex(0x1e6b3a),
+                primary_container: hex(0xb8f0c4),
+                on_primary_container: hex(0x00210c),
+                surface: hex(0xfbf8f2),
+                surface_low: hex(0xf5f0e7),
+                surface_high: hex(0xece5d8),
+                surface_card: alpha(hex(0xffffff), 0.9),
+                outline_soft: hex(0xd9cfc0),
+                shadow: alpha(hex(0x4a2c1a), 0.10),
+                festive: true,
+                ..Self::light()
+            }
         }
     }
 

@@ -17,6 +17,7 @@ pub enum Icon {
     Close,
     Bolt,
     Download,
+    Tree,
 }
 
 impl Icon {
@@ -33,6 +34,7 @@ impl Icon {
             Icon::Close => "icons/close.svg",
             Icon::Bolt => "icons/bolt.svg",
             Icon::Download => "icons/download.svg",
+            Icon::Tree => "icons/tree.svg",
         }
     }
 }
@@ -49,6 +51,7 @@ const FILES: &[(&str, &[u8])] = &[
     ("icons/close.svg", include_bytes!("../assets/icons/close.svg")),
     ("icons/bolt.svg", include_bytes!("../assets/icons/bolt.svg")),
     ("icons/download.svg", include_bytes!("../assets/icons/download.svg")),
+    ("icons/tree.svg", include_bytes!("../assets/icons/tree.svg")),
 ];
 
 /// Asset-Quelle für GPUI. Wird beim Erzeugen der `Application` gesetzt.

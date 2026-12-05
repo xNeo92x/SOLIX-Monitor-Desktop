@@ -24,6 +24,7 @@ use solix_core::version::Version;
 use solix_core::{History, Settings, Snapshot, ThemePreference, now_ms};
 
 use crate::assets::Icon;
+use crate::festive;
 use crate::graphics::{self, CHART_INSET_Y, FlowState};
 use crate::host::{Host, Installation, UpdateMode};
 use crate::theme::{Palette, alpha};
@@ -316,7 +317,8 @@ impl SolixApp {
     // ── Darstellung ──────────────────────────────────────────────────────────
 
     fn needs_animation(&self) -> bool {
-        self.polling
+        festive::active()
+            || self.polling
             || self.snapshot.as_ref().is_some_and(|s| {
                 self.connection == Connection::Online
                     && [s.pv_w, s.load_w, s.battery_w, s.grid_w].iter().any(|value| value.abs() > 5)
@@ -332,7 +334,13 @@ impl SolixApp {
                 matches!(window.appearance(), WindowAppearance::Dark | WindowAppearance::VibrantDark)
             }
         };
-        if dark { Palette::dark() } else { Palette::light() }
+        if festive::active() {
+            Palette::christmas(dark)
+        } else if dark {
+            Palette::dark()
+        } else {
+            Palette::light()
+        }
     }
 
     fn cycle_theme(&mut self, cx: &mut Context<Self>) {
@@ -635,6 +643,8 @@ impl Render for SolixApp {
             Fit::DEFAULT
         };
         let padding = if self.widget_mode || layout == Layout::Narrow { 16. } else { 28. };
+        // Platz für die Lichterkette im Weihnachts-Theme.
+        let garland_space = if palette.festive { festive::GARLAND_HEIGHT - 10. } else { 0. };
 
         div()
             .id("solix-root")
@@ -656,12 +666,21 @@ impl Render for SolixApp {
             .text_size(px(14.))
             .child(
                 // Entspricht dem radialen Farbverlauf oben links.
-                div().absolute().top_0().left_0().right_0().h(px(520.)).bg(linear_gradient(
-                    180.,
-                    linear_color_stop(alpha(palette.primary_container, if palette.dark { 0.30 } else { 0.36 }), 0.),
-                    linear_color_stop(alpha(palette.primary_container, 0.), 1.),
-                )),
+                div().absolute().top_0().left_0().right_0().h(px(520.)).bg(if palette.festive {
+                    linear_gradient(
+                        180.,
+                        linear_color_stop(alpha(palette.berry, if palette.dark { 0.20 } else { 0.13 }), 0.),
+                        linear_color_stop(alpha(palette.berry, 0.), 1.),
+                    )
+                } else {
+                    linear_gradient(
+                        180.,
+                        linear_color_stop(alpha(palette.primary_container, if palette.dark { 0.30 } else { 0.36 }), 0.),
+                        linear_color_stop(alpha(palette.primary_container, 0.), 1.),
+                    )
+                }),
             )
+            .when(palette.festive, |this| this.child(festive::snowfall(palette)))
             .child(
                 div()
                     .id("main-scroll")
@@ -675,7 +694,7 @@ impl Render for SolixApp {
                             .mx_auto()
                             .pl(px(padding + inset_left))
                             .pr(px(padding + inset_right))
-                            .pt(px(inset_top + if self.widget_mode { 16. } else { 22. }))
+                            .pt(px(inset_top + garland_space + if self.widget_mode { 16. } else { 22. }))
                             .pb(px(inset_bottom + if self.widget_mode { 16. } else { 32. }))
                             .child(self.render_topbar(layout, &palette, cx))
                             .children(self.render_update_banner(&palette, cx))
@@ -686,6 +705,17 @@ impl Render for SolixApp {
                             }),
                     ),
             )
+            .when(palette.festive, |this| {
+                this.child(
+                    div()
+                        .absolute()
+                        .top(px(inset_top))
+                        .left_0()
+                        .right_0()
+                        .h(px(festive::GARLAND_HEIGHT))
+                        .child(festive::garland(palette)),
+                )
+            })
             .children(self.render_dialog(layout, &palette, window, cx))
             .children(self.toast.as_ref().map(|(message, _)| {
                 div()
@@ -753,9 +783,13 @@ impl SolixApp {
                             .items_center()
                             .justify_center()
                             .rounded(px(if widget { 13. } else { 16. }))
-                            .bg(palette.primary)
+                            .bg(if palette.festive { palette.berry } else { palette.primary })
                             .shadow(palette.card_shadow())
-                            .child(icon(Icon::Bolt, if widget { 22. } else { 27. }, palette.on_primary)),
+                            .child(if palette.festive {
+                                icon(Icon::Tree, if widget { 23. } else { 28. }, gpui::white())
+                            } else {
+                                icon(Icon::Bolt, if widget { 22. } else { 27. }, palette.on_primary)
+                            }),
                     )
                     .child(
                         div()
@@ -773,10 +807,26 @@ impl SolixApp {
                                 this.child(
                                     div()
                                         .mt(px(2.))
+                                        .flex()
+                                        .gap(px(5.))
                                         .text_size(px(13.))
                                         .text_color(palette.on_surface_variant)
                                         .whitespace_nowrap()
-                                        .child("Solarbank 4 E5000 Pro"),
+                                        .when(palette.festive, |this| {
+                                            this.child(
+                                                div()
+                                                    .text_color(palette.gold)
+                                                    .font_weight(FontWeight::SEMIBOLD)
+                                                    .child(t("Merry Christmas!", "Frohe Weihnachten!")),
+                                            )
+                                        })
+                                        .when(!palette.festive || layout != Layout::Narrow, |this| {
+                                            this.child(if palette.festive {
+                                                "· Solarbank 4 E5000 Pro"
+                                            } else {
+                                                "Solarbank 4 E5000 Pro"
+                                            })
+                                        }),
                                 )
                             }),
                     ),

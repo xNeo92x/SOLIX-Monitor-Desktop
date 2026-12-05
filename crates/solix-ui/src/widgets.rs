@@ -28,6 +28,7 @@ pub fn surface(palette: &Palette) -> Div {
         .border_color(alpha(palette.outline_soft, 0.65))
         .rounded(px(26.))
         .shadow(palette.card_shadow())
+        .when(palette.festive, |this| this.relative().child(crate::festive::snow_cap(*palette)))
 }
 
 pub fn eyebrow(text: impl Into<SharedString>, palette: &Palette) -> Div {

@@ -28,6 +28,9 @@ and uses the same interface.
 - Compact, always-on-top widget mode (`--widget`)
 - Automatic refresh and reconnect
 - Demo mode to try it out without a system
+- Christmas theme from 24 to 26 December (string of lights, falling snow,
+  snow-capped cards) – `SOLIX_SEASON=christmas` shows it any time,
+  `SOLIX_SEASON=off` turns it off
 - English and German – picked automatically from the system language (other
   languages fall back to English)
 - **Built-in updater**: compares the GitHub releases of this repository,

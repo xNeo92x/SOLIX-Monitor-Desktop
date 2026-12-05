@@ -28,6 +28,9 @@ und verwendet dieselbe Oberfläche.
 - Kompakter, stets sichtbarer Widget-Modus (`--widget`)
 - Automatische Aktualisierung und Wiederverbindung
 - Demo-Modus zum Ausprobieren ohne Anlage
+- Weihnachts-Theme vom 24. bis 26. Dezember (Lichterkette, Schneefall,
+  verschneite Karten) – `SOLIX_SEASON=christmas` zeigt es jederzeit,
+  `SOLIX_SEASON=off` schaltet es ab
 - Deutsch und Englisch – automatisch nach Systemsprache (andere Sprachen → Englisch)
 - **Eingebauter Updater**: gleicht die GitHub-Releases dieses Repositorys ab,
   lädt neue Versionen herunter, prüft die SHA-256-Prüfsumme und ersetzt die
