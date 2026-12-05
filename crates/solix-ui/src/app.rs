@@ -25,7 +25,7 @@ use solix_core::{History, Settings, Snapshot, ThemePreference, now_ms};
 
 use crate::assets::Icon;
 use crate::graphics::{self, CHART_INSET_Y, FlowState};
-use crate::host::{Host, UpdateMode};
+use crate::host::{Host, Installation, UpdateMode};
 use crate::theme::{Palette, alpha};
 use crate::widgets::*;
 
@@ -85,6 +85,44 @@ enum Layout {
     Wide,
     Medium,
     Narrow,
+}
+
+/// Höhen, die sich im breiten Layout an die Fensterhöhe anpassen, damit
+/// der gesamte Inhalt ohne Scrollen sichtbar ist (mit Mindestgrößen –
+/// darunter wird gescrollt).
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Fit {
+    /// Höhe der Energiefluss-Grafik.
+    diagram: f32,
+    /// Durchmesser des Akkurings.
+    ring: f32,
+    /// Höhe des Diagrammbereichs im Leistungsverlauf.
+    chart: f32,
+    /// Vertikaler Innenabstand der Gerätezeilen.
+    row_pad: f32,
+}
+
+impl Fit {
+    const DEFAULT: Self = Self { diagram: 310., ring: 184., chart: 190., row_pad: 11. };
+    /// Gerätezeile ohne Innenabstand (Text + Trennlinie) und Zeilenanzahl.
+    const ROW: f32 = 22.;
+    const ROWS: f32 = 6.;
+
+    fn for_height(height: f32) -> Self {
+        // Feste Anteile: Ränder, Kopfzeile, Kennzahlen, Kartenköpfe.
+        const FIXED: f32 = 22. + 70. + 90. + 18. + 32. + 94. + 108.;
+        let free = (height - FIXED).max(0.);
+        // Unter 310 px (Originalhöhe) rückt der Mittelpunkt an den Batterieknoten.
+        let diagram = (free * 0.58).clamp(310., 720.);
+        let body = (free - diagram).clamp(Self::ROWS * (Self::ROW + 8.), 720.);
+        let row_pad = ((body / Self::ROWS - Self::ROW) / 2.).clamp(4., 40.);
+        Self {
+            diagram,
+            ring: (diagram - 98.).clamp(120., 280.),
+            chart: Self::ROWS * (Self::ROW + 2. * row_pad),
+            row_pad,
+        }
+    }
 }
 
 pub struct SolixApp {
@@ -557,6 +595,13 @@ impl SolixApp {
         }
     }
 
+    fn install_app(&mut self, cx: &mut Context<Self>) {
+        // Bei Erfolg beendet sich die App und startet die installierte Kopie.
+        if let Err(error) = self.host.install_app() {
+            self.show_toast(error, cx);
+        }
+    }
+
     fn layout(&self, window: &Window) -> Layout {
         if self.widget_mode {
             return Layout::Narrow;
@@ -583,8 +628,13 @@ impl Render for SolixApp {
             Theme::change(mode, Some(window), cx);
         }
         let layout = self.layout(window);
-        let padding = if self.widget_mode || layout == Layout::Narrow { 16. } else { 28. };
         let (inset_top, inset_bottom, inset_left, inset_right) = self.host.safe_area();
+        let fit = if layout == Layout::Wide && !self.widget_mode {
+            Fit::for_height(window.viewport_size().height.as_f32() - inset_top - inset_bottom)
+        } else {
+            Fit::DEFAULT
+        };
+        let padding = if self.widget_mode || layout == Layout::Narrow { 16. } else { 28. };
 
         div()
             .id("solix-root")
@@ -629,10 +679,10 @@ impl Render for SolixApp {
                             .pb(px(inset_bottom + if self.widget_mode { 16. } else { 32. }))
                             .child(self.render_topbar(layout, &palette, cx))
                             .children(self.render_update_banner(&palette, cx))
-                            .child(self.render_hero(layout, &palette, window))
+                            .child(self.render_hero(layout, fit, &palette, window))
                             .when(!self.widget_mode, |this| {
                                 this.child(self.render_metrics(layout, &palette))
-                                    .child(self.render_details(layout, &palette))
+                                    .child(self.render_details(layout, fit, &palette))
                             }),
                     ),
             )

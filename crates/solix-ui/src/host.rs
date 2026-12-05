@@ -17,6 +17,17 @@ pub enum UpdateMode {
     SelfReplace,
 }
 
+/// Ob die Anwendung fest installiert ist (nur Desktop).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Installation {
+    /// Plattform installiert selbst (Android) – keine Anzeige.
+    Unsupported,
+    /// Läuft aus dem Installationsordner.
+    Installed,
+    /// Läuft z. B. aus dem Download-Ordner.
+    Portable,
+}
+
 pub trait Host: 'static {
     /// Ordner für `settings.json` und `history.json`.
     fn config_dir(&self) -> Option<PathBuf>;
@@ -75,4 +86,17 @@ pub trait Host: 'static {
 
     /// Startet die Anwendung neu (nach einer Installation).
     fn restart(&self) {}
+
+    fn installation(&self) -> Installation {
+        Installation::Unsupported
+    }
+
+    /// Installiert fest (Menüeintrag, Symbol) und startet die installierte Kopie.
+    fn install_app(&self) -> Result<(), String> {
+        Err(solix_core::i18n::t(
+            "Installation is not supported on this system.",
+            "Installation wird auf diesem System nicht unterstützt.",
+        )
+        .into())
+    }
 }

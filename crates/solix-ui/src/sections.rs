@@ -95,26 +95,32 @@ impl SolixApp {
 
     // ── Energiefluss + Batterie ─────────────────────────────────────────────
 
-    pub(super) fn render_hero(&self, layout: Layout, palette: &Palette, window: &Window) -> impl IntoElement {
+    pub(super) fn render_hero(&self, layout: Layout, fit: Fit, palette: &Palette, window: &Window) -> impl IntoElement {
         let widget = self.widget_mode;
         // Schmale Displays (Smartphones): kleinere Knoten, damit sich die
         // untere Reihe (Batterie/Netz) nicht überlappt.
         let compact = window.viewport_size().width.as_f32() < 520.;
-        let flow = self.render_flow_card(palette, compact);
-        let battery = self.render_battery_card(palette);
+        let flow = self.render_flow_card(palette, compact, fit);
+        let battery = self.render_battery_card(palette, fit);
         if widget || layout != Layout::Wide {
             div().flex().flex_col().gap(px(if widget { 12. } else { 18. })).child(flow).child(battery)
         } else {
             div()
                 .flex()
                 .gap(px(18.))
-                .child(grow(div(), 1.72).min_w_0().flex().flex_col().child(flow))
+                .child(grow(div(), 1.72).min_w_0().flex().flex_col().child(flow.flex_1()))
                 .child(grow(div(), 0.72).min_w(px(280.)).flex().flex_col().child(battery))
         }
     }
 
-    fn render_flow_card(&self, palette: &Palette, compact: bool) -> Div {
+    fn render_flow_card(&self, palette: &Palette, compact: bool, fit: Fit) -> Div {
         let widget = self.widget_mode;
+        // Knoten und Mittelpunkt wandern mit der Grafikhöhe (Original: 310 px).
+        let (diagram, node_top, hub_top) = if widget {
+            (292., 22., 117.)
+        } else {
+            (fit.diagram, (fit.diagram * 77. / 310. - 55.).max(0.), fit.diagram * 145. / 310. - 28.)
+        };
         let s = self.snapshot.as_ref().filter(|_| self.connection == Connection::Online);
         let value = |f: fn(&Snapshot) -> i32| s.map(|s| watts(f(s))).unwrap_or_else(|| "— W".into());
         let threshold = solix_core::model::FLOW_THRESHOLD_W;
@@ -180,20 +186,20 @@ impl SolixApp {
             .child(
                 div()
                     .relative()
-                    .h(px(if widget { 292. } else { 310. }))
+                    .h(px(diagram))
                     .mt(px(4.))
                     .child(graphics::flow_lines(states, *palette, now_ms(), true))
                     .child(
                         node(Icon::Sun, palette.solar, "Solar", value(|s| s.pv_w))
                             .absolute()
                             .left(relative(0.03))
-                            .top(px(22.)),
+                            .top(px(node_top)),
                     )
                     .child(
                         node(Icon::Home, palette.home, t("Home", "Haus"), value(|s| s.load_w))
                             .absolute()
                             .right(relative(0.03))
-                            .top(px(22.)),
+                            .top(px(node_top)),
                     )
                     .child(
                         div()
@@ -212,7 +218,7 @@ impl SolixApp {
                             .bottom_0(),
                     )
                     .child(
-                        div().absolute().left_0().right_0().top(px(117.)).flex().justify_center().child(
+                        div().absolute().left_0().right_0().top(px(hub_top)).flex().justify_center().child(
                             div()
                                 .size(px(56.))
                                 .flex()
@@ -233,11 +239,11 @@ impl SolixApp {
             )
     }
 
-    fn render_battery_card(&self, palette: &Palette) -> Div {
+    fn render_battery_card(&self, palette: &Palette, fit: Fit) -> Div {
         let widget = self.widget_mode;
         let s = self.snapshot.as_ref();
         let soc = s.map(|s| s.battery_soc);
-        let ring_size = if widget { 126. } else { 184. };
+        let ring_size = if widget { 126. } else { fit.ring };
         let ring = div()
             .relative()
             .size(px(ring_size))
@@ -322,12 +328,14 @@ impl SolixApp {
                     ),
             )
         } else {
+            // Füllt die Höhe der Energiefluss-Karte; der Ring bleibt mittig.
             surface(palette)
+                .flex_1()
                 .p(px(22.))
                 .flex()
                 .flex_col()
                 .child(heading)
-                .child(div().mt(px(22.)).mb(px(18.)).flex().justify_center().child(ring))
+                .child(div().flex_1().mt(px(22.)).mb(px(18.)).flex().items_center().justify_center().child(ring))
                 .child(
                     div()
                         .flex()
@@ -387,9 +395,9 @@ impl SolixApp {
 
     // ── Verlauf + Gerät ──────────────────────────────────────────────────────
 
-    pub(super) fn render_details(&self, layout: Layout, palette: &Palette) -> impl IntoElement {
-        let chart = self.render_chart_card(layout, palette);
-        let device = self.render_device_card(palette);
+    pub(super) fn render_details(&self, layout: Layout, fit: Fit, palette: &Palette) -> impl IntoElement {
+        let chart = self.render_chart_card(layout, fit, palette);
+        let device = self.render_device_card(fit, palette);
         if layout == Layout::Wide {
             div()
                 .mt(px(18.))
@@ -402,7 +410,7 @@ impl SolixApp {
         }
     }
 
-    fn render_chart_card(&self, layout: Layout, palette: &Palette) -> Div {
+    fn render_chart_card(&self, layout: Layout, fit: Fit, palette: &Palette) -> Div {
         let points = self.history.points().to_vec();
         let (y_min, y_max) = self.history.y_range();
         let now = now_ms();
@@ -416,7 +424,7 @@ impl SolixApp {
                 .child(label)
         };
         let label_color = palette.on_surface_variant;
-        let plot_height = 190. - 23.;
+        let plot_height = fit.chart - 23.;
 
         let body: AnyElement = if points.len() < 2 {
             div()
@@ -482,7 +490,6 @@ impl SolixApp {
 
         surface(palette)
             .p(px(22.))
-            .min_h(px(270.))
             .child(
                 div()
                     .flex()
@@ -504,17 +511,17 @@ impl SolixApp {
                         )
                     }),
             )
-            .child(div().relative().h(px(190.)).mt(px(18.)).child(body))
+            .child(div().relative().h(px(fit.chart)).mt(px(18.)).child(body))
     }
 
-    fn render_device_card(&self, palette: &Palette) -> Div {
+    fn render_device_card(&self, fit: Fit, palette: &Palette) -> Div {
         let s = self.snapshot.as_ref();
         let row = |label: &'static str, value: String, last: bool| {
             div()
                 .flex()
                 .justify_between()
                 .gap(px(16.))
-                .py(px(11.))
+                .py(px(fit.row_pad))
                 .when(!last, |this| this.border_b_1().border_color(alpha(palette.outline_soft, 0.55)))
                 .child(div().text_size(px(12.)).text_color(palette.on_surface_variant).child(label))
                 .child(
@@ -528,7 +535,6 @@ impl SolixApp {
         let source = if self.settings.demo_mode { t("Demo data", "Demo-Daten") } else { t("Local · Modbus TCP", "Lokal · Modbus TCP") };
         surface(palette)
             .p(px(22.))
-            .min_h(px(270.))
             .child(section_title(t("SYSTEM", "ANLAGE"), t("Device", "Gerät"), palette))
             .child(
                 div()
@@ -653,6 +659,7 @@ impl SolixApp {
             UpdateState::Idle => tr!("Installed: v{}", "Installiert: v{}", Version::current()),
         };
         let updates_enabled = self.host.update_mode() != UpdateMode::Disabled;
+        let installation = self.host.installation();
         let narrow = layout == Layout::Narrow;
 
         let content = div()
@@ -802,6 +809,47 @@ impl SolixApp {
                                         |this, _: &ClickEvent, _, cx| this.check_updates(true, cx),
                                     )),
                                 ),
+                        ),
+                )
+            })
+            .when(installation != Installation::Unsupported, |this| {
+                let installed = installation == Installation::Installed;
+                this.child(
+                    div()
+                        .mt(px(22.))
+                        .flex()
+                        .flex_col()
+                        .gap(px(10.))
+                        .child(eyebrow(spaced("INSTALLATION"), palette))
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .justify_between()
+                                .gap(px(12.))
+                                .child(
+                                    muted(
+                                        if installed {
+                                            t(
+                                                "Installed – available in the application menu with its icon.",
+                                                "Installiert – im Anwendungsmenü mit Symbol verfügbar.",
+                                            )
+                                        } else {
+                                            t(
+                                                "Running from a download folder. Install permanently for a menu entry, icon and taskbar pinning.",
+                                                "Läuft aus einem Download-Ordner. Fest installieren für Menüeintrag, Symbol und Anheften an die Fensterleiste.",
+                                            )
+                                        },
+                                        palette,
+                                    )
+                                    .flex_1()
+                                    .min_w_0(),
+                                )
+                                .when(!installed, |this| {
+                                    this.child(button("install-app", t("Install", "Installieren"), false, palette).on_click(
+                                        cx.listener(|this, _: &ClickEvent, _, cx| this.install_app(cx)),
+                                    ))
+                                }),
                         ),
                 )
             })

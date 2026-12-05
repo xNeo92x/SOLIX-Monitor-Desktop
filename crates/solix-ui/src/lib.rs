@@ -15,7 +15,7 @@ mod widgets;
 
 pub use app::{AppEvent, SolixApp};
 pub use assets::Assets;
-pub use host::{Host, UpdateMode};
+pub use host::{Host, Installation, UpdateMode};
 
 /// Initialisiert GPUI-Kit (Eingabefelder, Fokusverwaltung, Theme).
 pub fn init(cx: &mut gpui::App) {

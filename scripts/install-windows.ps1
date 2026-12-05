@@ -9,7 +9,6 @@ param([string]$Source)
 
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
-$Target = Join-Path $env:LOCALAPPDATA "Programs\SOLIX Monitor"
 
 if (-not $Source) {
     Write-Host "Building release version ..."
@@ -17,21 +16,7 @@ if (-not $Source) {
     $Source = Join-Path $Root "target\release\solix-monitor.exe"
 }
 
-New-Item -ItemType Directory -Force -Path $Target | Out-Null
-$Exe = Join-Path $Target "solix-monitor.exe"
-Copy-Item -Force $Source $Exe
-
-$Shell = New-Object -ComObject WScript.Shell
-$StartMenu = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs"
-$Link = $Shell.CreateShortcut((Join-Path $StartMenu "SOLIX Monitor.lnk"))
-$Link.TargetPath = $Exe
-$Link.WorkingDirectory = $Target
-$Link.Save()
-
-$Widget = $Shell.CreateShortcut((Join-Path $StartMenu "SOLIX Monitor (Widget).lnk"))
-$Widget.TargetPath = $Exe
-$Widget.Arguments = "--widget"
-$Widget.WorkingDirectory = $Target
-$Widget.Save()
-
-Write-Host "Installed to $Exe"
+# Same as `solix-monitor.exe --install`: copies the EXE, creates start menu and
+# desktop shortcuts. Remove again with `solix-monitor.exe --uninstall`.
+$Process = Start-Process -FilePath $Source -ArgumentList "--install" -Wait -PassThru -NoNewWindow
+exit $Process.ExitCode

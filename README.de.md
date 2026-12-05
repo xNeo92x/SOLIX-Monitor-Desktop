@@ -23,6 +23,8 @@ und verwendet dieselbe Oberfläche.
 - Erzeugung, Lade-/Entladeenergie, Kapazität und Firmware
 - 60-Minuten-Leistungsverlauf (bleibt über Neustarts erhalten)
 - Material-3-Oberfläche mit Hell-/Dunkel-/Systemmodus
+- Layout passt sich der Fenstergröße an: Das Fenster öffnet so groß wie nötig
+  (höchstens 88 % des Bildschirms), alle Karten passen ohne Scrollen hinein
 - Kompakter, stets sichtbarer Widget-Modus (`--widget`)
 - Automatische Aktualisierung und Wiederverbindung
 - Demo-Modus zum Ausprobieren ohne Anlage
@@ -41,17 +43,30 @@ Fertige Programmdateien gibt es unter **Releases**:
 | Linux   | `solix-monitor-linux-x86_64`        |
 | Windows | `solix-monitor-windows-x86_64.exe`  |
 
-Damit der Updater die Datei später selbst ersetzen kann, sollte sie an einem
-für den Benutzer beschreibbaren Ort liegen. Die mitgelieferten Skripte
-erledigen das inklusive Startmenü-Eintrag:
+**Feste Installation** (empfohlen): heruntergeladene Datei starten und
+**Einstellungen → Installation → Installieren** wählen oder einmal mit
+`--install` aufrufen:
 
 ```bash
-./scripts/install-linux.sh ./solix-monitor-linux-x86_64
+chmod +x solix-monitor-linux-x86_64
+./solix-monitor-linux-x86_64 --install
 ```
 
 ```powershell
-.\scripts\install-windows.ps1 .\solix-monitor-windows-x86_64.exe
+.\solix-monitor-windows-x86_64.exe --install
 ```
+
+| System  | Programmdatei                                         | Verknüpfungen                                     |
+| ------- | ----------------------------------------------------- | ------------------------------------------------- |
+| Linux   | `~/.local/bin/solix-monitor`                          | Anwendungsmenü-Eintrag und Symbol (`solix-monitor.desktop`) |
+| Windows | `%LOCALAPPDATA%\Programs\SOLIX Monitor\solix-monitor.exe` | Startmenü (inkl. Widget) und Desktop           |
+
+Es sind keine Administratorrechte nötig, und der Ordner bleibt beschreibbar,
+damit der Updater die Datei ersetzen kann. Zum Anheften an die Fensterleiste
+mit der rechten Maustaste auf das laufende Fenster in der Leiste klicken und
+*Anheften* wählen. `--uninstall` entfernt Programm, Symbole und Verknüpfungen
+wieder (Einstellungen bleiben). Die Skripte unter `scripts/` machen dasselbe
+und können zusätzlich aus dem Quellcode bauen.
 
 Einstellungen der bisherigen Tauri-Version werden automatisch übernommen
 (gleicher Konfigurationsordner `de.solix-monitor.desktop`).
@@ -81,8 +96,8 @@ der zur Version in `Cargo.toml` passt:
 
 ```bash
 # Version in Cargo.toml anheben, committen, dann:
-git tag v0.3.1
-git push origin v0.3.1
+git tag v0.3.2
+git push origin v0.3.2
 ```
 
 Der Workflow `.github/workflows/build.yml` baut Linux- und Windows-Dateien,

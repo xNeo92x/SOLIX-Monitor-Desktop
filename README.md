@@ -23,6 +23,8 @@ and uses the same interface.
 - Generation, charged/discharged energy, capacity and firmware
 - 60-minute power history (kept across restarts)
 - Material 3 interface with light, dark and system theme
+- Layout adapts to the window size: the window opens as large as needed
+  (up to 88 % of the screen) and all cards fit without scrolling
 - Compact, always-on-top widget mode (`--widget`)
 - Automatic refresh and reconnect
 - Demo mode to try it out without a system
@@ -42,17 +44,28 @@ Prebuilt binaries are available under **Releases**:
 | Linux   | `solix-monitor-linux-x86_64`        |
 | Windows | `solix-monitor-windows-x86_64.exe`  |
 
-So that the updater can replace the file later, it should live in a
-user-writable location. The included scripts take care of that, including a
-start menu entry:
+**Permanent installation** (recommended): start the downloaded file and click
+**Settings → Installation → Install**, or run it once with `--install`:
 
 ```bash
-./scripts/install-linux.sh ./solix-monitor-linux-x86_64
+chmod +x solix-monitor-linux-x86_64
+./solix-monitor-linux-x86_64 --install
 ```
 
 ```powershell
-.\scripts\install-windows.ps1 .\solix-monitor-windows-x86_64.exe
+.\solix-monitor-windows-x86_64.exe --install
 ```
+
+| System  | Program file                                          | Shortcuts                                         |
+| ------- | ----------------------------------------------------- | ------------------------------------------------- |
+| Linux   | `~/.local/bin/solix-monitor`                          | application menu entry and icon (`solix-monitor.desktop`) |
+| Windows | `%LOCALAPPDATA%\Programs\SOLIX Monitor\solix-monitor.exe` | start menu (incl. widget) and desktop          |
+
+No administrator rights are needed, and the folder stays writable so the
+updater can replace the file. To pin SOLIX Monitor to the taskbar, right-click
+the running window's taskbar entry and choose *Pin*. `--uninstall` removes
+program, icons and shortcuts again (settings are kept). The scripts in
+`scripts/` do the same and can also build from source.
 
 Settings from the previous Tauri version are picked up automatically (same
 configuration folder `de.solix-monitor.desktop`).
@@ -81,8 +94,8 @@ version in `Cargo.toml` is pushed:
 
 ```bash
 # bump the version in Cargo.toml, commit, then:
-git tag v0.3.1
-git push origin v0.3.1
+git tag v0.3.2
+git push origin v0.3.2
 ```
 
 The workflow `.github/workflows/build.yml` builds the Linux and Windows
