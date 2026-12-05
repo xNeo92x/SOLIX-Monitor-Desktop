@@ -15,6 +15,9 @@ pub enum UpdateMode {
     NotifyOnly,
     /// Herunterladen, prüfen und die laufende Programmdatei ersetzen.
     SelfReplace,
+    /// Herunterladen, prüfen und dem Paketinstaller des Systems übergeben
+    /// (Android-APK). Der Benutzer bestätigt die Installation dort.
+    PackageInstaller,
 }
 
 /// Ob die Anwendung fest installiert ist (nur Desktop).
@@ -86,6 +89,16 @@ pub trait Host: 'static {
 
     /// Startet die Anwendung neu (nach einer Installation).
     fn restart(&self) {}
+
+    /// Öffnet den Paketinstaller erneut für das bereits geladene Update
+    /// (nur `PackageInstaller`).
+    fn open_installer(&self) -> Result<(), String> {
+        Err(solix_core::i18n::t(
+            "Automatic installation is not supported on this system.",
+            "Automatische Installation wird auf diesem System nicht unterstützt.",
+        )
+        .into())
+    }
 
     fn installation(&self) -> Installation {
         Installation::Unsupported

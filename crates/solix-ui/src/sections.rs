@@ -57,6 +57,19 @@ impl SolixApp {
                 )],
                 None,
             ),
+            UpdateState::ReadyToInstall(version) => (
+                tr!("v{version} is ready to install", "v{version} ist bereit zur Installation"),
+                t(
+                    "Confirm the installation in the Android dialog. If Android asks, allow SOLIX Monitor to install apps and tap “Install” again.",
+                    "Bestätige die Installation im Android-Dialog. Falls Android nachfragt, erlaube SOLIX Monitor das Installieren von Apps und tippe erneut auf „Installieren“.",
+                )
+                .into(),
+                vec![into_any(
+                    button("update-open-installer", t("Install", "Installieren"), true, palette)
+                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.open_installer(cx))),
+                )],
+                None,
+            ),
             _ => return None,
         };
 
@@ -655,6 +668,9 @@ impl SolixApp {
             UpdateState::Available(update) => tr!("v{} available", "v{} verfügbar", update.version),
             UpdateState::Downloading { .. } => t("Downloading update …", "Update wird geladen …").into(),
             UpdateState::Installed(version) => tr!("v{version} installed – restart required", "v{version} installiert – Neustart nötig"),
+            UpdateState::ReadyToInstall(version) => {
+                tr!("v{version} downloaded – confirm the installation", "v{version} geladen – Installation bestätigen")
+            }
             UpdateState::Failed(error) => error.clone(),
             UpdateState::Idle => tr!("Installed: v{}", "Installiert: v{}", Version::current()),
         };

@@ -1,6 +1,10 @@
 //! Kleiner, abhängigkeitsfreier Versionsvergleich für Tags wie `v1.2.3`.
 
 use std::cmp::Ordering;
+use std::sync::OnceLock;
+
+/// Von der App gesetzte eigene Version (siehe [`Version::set_current`]).
+static CURRENT: OnceLock<Version> = OnceLock::new();
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Version {
@@ -29,8 +33,21 @@ impl Version {
         Some(Self { major, minor, patch, pre })
     }
 
+    /// Version der laufenden App. Ohne [`Version::set_current`] ist das die
+    /// Paketversion von `solix-core`.
     pub fn current() -> Self {
-        Self::parse(env!("CARGO_PKG_VERSION")).expect("gültige Paketversion")
+        CURRENT
+            .get()
+            .cloned()
+            .unwrap_or_else(|| Self::parse(env!("CARGO_PKG_VERSION")).expect("gültige Paketversion"))
+    }
+
+    /// Legt die Version der App fest, wenn sie – wie bei der Android-App –
+    /// eine eigene Versionsnummer hat. Nur der erste Aufruf zählt.
+    pub fn set_current(version: &str) {
+        if let Some(version) = Self::parse(version) {
+            let _ = CURRENT.set(version);
+        }
     }
 }
 

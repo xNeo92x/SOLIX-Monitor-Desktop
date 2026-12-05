@@ -59,6 +59,8 @@ enum UpdateState {
     Available(Box<AvailableUpdate>),
     Downloading { update: Box<AvailableUpdate>, done: u64, total: u64 },
     Installed(Version),
+    /// APK geladen und an den Paketinstaller übergeben (Android).
+    ReadyToInstall(Version),
     Failed(String),
 }
 
@@ -539,7 +541,7 @@ impl SolixApp {
                     .unwrap_or_else(|| update.html_url.clone());
                 self.host.open_url(&url);
             }
-            UpdateMode::SelfReplace => {
+            UpdateMode::SelfReplace | UpdateMode::PackageInstaller => {
                 if update.asset.is_none() {
                     self.host.open_url(&update.html_url);
                     return self.show_toast(t("No matching package – opened the release page", "Kein passendes Paket – Release-Seite geöffnet"), cx);
@@ -588,6 +590,9 @@ impl SolixApp {
                         };
                         let outcome = result.and_then(|data| this.host.install_update(data));
                         this.update = match outcome {
+                            Ok(()) if this.host.update_mode() == UpdateMode::PackageInstaller => {
+                                UpdateState::ReadyToInstall(version)
+                            }
                             Ok(()) => UpdateState::Installed(version),
                             Err(error) => {
                                 this.show_toast(error.clone(), cx);
@@ -600,6 +605,12 @@ impl SolixApp {
                 })
                 .detach();
             }
+        }
+    }
+
+    fn open_installer(&mut self, cx: &mut Context<Self>) {
+        if let Err(error) = self.host.open_installer() {
+            self.show_toast(error, cx);
         }
     }
 
