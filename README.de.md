@@ -115,8 +115,8 @@ der zur Version in `Cargo.toml` passt:
 
 ```bash
 # Version in Cargo.toml anheben, committen, dann:
-git tag v0.3.3
-git push origin v0.3.3
+git tag v0.3.4
+git push origin v0.3.4
 ```
 
 Der Workflow `.github/workflows/build.yml` baut Linux- und Windows-Dateien,

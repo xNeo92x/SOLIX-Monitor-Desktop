@@ -114,8 +114,8 @@ version in `Cargo.toml` is pushed:
 
 ```bash
 # bump the version in Cargo.toml, commit, then:
-git tag v0.3.3
-git push origin v0.3.3
+git tag v0.3.4
+git push origin v0.3.4
 ```
 
 The workflow `.github/workflows/build.yml` builds the Linux and Windows
